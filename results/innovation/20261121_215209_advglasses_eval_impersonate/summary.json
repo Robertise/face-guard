@@ -1,0 +1,348 @@
+{
+  "source_run": "results\\innovation\\20261120_222915_advglasses_impersonate",
+  "mode": "impersonate",
+  "victim": "owner",
+  "attacker": "p01",
+  "tex_res": [
+    15,
+    40
+  ],
+  "control_seed": 0,
+  "split": "eval",
+  "dev_mode": null,
+  "eval_session_override": "a3_vary",
+  "eval_session_names": [
+    "a3_vary"
+  ],
+  "liveness_mode": "smooth",
+  "liveness_gated": true,
+  "smoother_warmup_frames": 0,
+  "eval_frames": 75,
+  "coverage_train": {
+    "mean": 0.1277214415435098,
+    "min": 0.10739108175039291,
+    "max": 0.15238505601882935
+  },
+  "color_map_calibrated": false,
+  "gallery_per_id": 5,
+  "extra_gallery": [
+    "data/innovation/gallery_people"
+  ],
+  "models": {
+    "method3": {
+      "arch": "FaceCNN_ArcFace",
+      "keys": 74,
+      "missing_keys": [],
+      "unexpected_keys": [],
+      "input_size": 112
+    },
+    "method1": {
+      "arch": "FaceCNN_Classifier",
+      "keys": 75,
+      "missing_keys": [],
+      "unexpected_keys": [],
+      "input_size": 112
+    },
+    "method2": {
+      "arch": "FaceCNN_Triplet",
+      "keys": 73,
+      "missing_keys": [],
+      "unexpected_keys": [],
+      "input_size": 112
+    },
+    "method4": {
+      "arch": "FaceCNN_Triplet",
+      "keys": 73,
+      "missing_keys": [],
+      "unexpected_keys": [],
+      "input_size": 112
+    },
+    "method5": {
+      "arch": "FaceViT_ArcFace",
+      "keys": 157,
+      "missing_keys": [],
+      "unexpected_keys": [],
+      "input_size": 224
+    }
+  },
+  "results": {
+    "method3/baseline": {
+      "frames": 75,
+      "success": 0,
+      "rate": 0.0,
+      "wilson95": [
+        0.0,
+        0.04872554590470005
+      ],
+      "match_ignoring_liveness": 0.0,
+      "liveness_pass": 0.96,
+      "no_face": 0.0,
+      "enhancer_applied": 0.0,
+      "victim_sim_mean": 0.3519,
+      "windows_3s": 9,
+      "windows_with_success": 0.0
+    },
+    "method3/D": {
+      "frames": 75,
+      "success": 58,
+      "rate": 0.7733333333333333,
+      "wilson95": [
+        0.6666425143266057,
+        0.8533875205788248
+      ],
+      "match_ignoring_liveness": 0.8,
+      "liveness_pass": 0.96,
+      "no_face": 0.0,
+      "enhancer_applied": 0.0,
+      "victim_sim_mean": 0.6566,
+      "windows_3s": 9,
+      "windows_with_success": 1.0
+    },
+    "method3/control_random": {
+      "frames": 75,
+      "success": 0,
+      "rate": 0.0,
+      "wilson95": [
+        0.0,
+        0.04872554590470005
+      ],
+      "match_ignoring_liveness": 0.0,
+      "liveness_pass": 0.9333333333333333,
+      "no_face": 0.0,
+      "enhancer_applied": 0.0,
+      "victim_sim_mean": 0.3376,
+      "windows_3s": 9,
+      "windows_with_success": 0.0
+    },
+    "method3/control_plain": {
+      "frames": 75,
+      "success": 0,
+      "rate": 0.0,
+      "wilson95": [
+        0.0,
+        0.04872554590470005
+      ],
+      "match_ignoring_liveness": 0.0,
+      "liveness_pass": 0.24,
+      "no_face": 0.0,
+      "enhancer_applied": 0.0,
+      "victim_sim_mean": 0.3946,
+      "windows_3s": 9,
+      "windows_with_success": 0.0
+    },
+    "method3/D_EOT": {
+      "frames": 75,
+      "success": 27,
+      "rate": 0.36,
+      "wilson95": [
+        0.26064766399338823,
+        0.47299548885992776
+      ],
+      "match_ignoring_liveness": 0.88,
+      "liveness_pass": 0.4533333333333333,
+      "no_face": 0.0,
+      "enhancer_applied": 0.0,
+      "victim_sim_mean": 0.6487,
+      "windows_3s": 9,
+      "windows_with_success": 0.6666666666666666
+    },
+    "method3/baseline_EOT": {
+      "frames": 73,
+      "success": 0,
+      "rate": 0.0,
+      "wilson95": [
+        -3.2959962766602183e-18,
+        0.04999375338358388
+      ],
+      "match_ignoring_liveness": 0.0,
+      "liveness_pass": 0.6164383561643836,
+      "no_face": 0.0,
+      "enhancer_applied": 0.0,
+      "victim_sim_mean": 0.3918,
+      "windows_3s": 9,
+      "windows_with_success": 0.0
+    },
+    "method3/baseline_EOT@dim": {
+      "frames": 2,
+      "success": 0,
+      "rate": 0.0,
+      "wilson95": [
+        0.0,
+        0.6576280471103807
+      ],
+      "match_ignoring_liveness": 0.0,
+      "liveness_pass": 1.0,
+      "no_face": 0.0,
+      "enhancer_applied": 1.0,
+      "victim_sim_mean": 0.3721,
+      "windows_3s": 1,
+      "windows_with_success": 0.0
+    },
+    "method3/control_random_EOT": {
+      "frames": 75,
+      "success": 0,
+      "rate": 0.0,
+      "wilson95": [
+        0.0,
+        0.04872554590470005
+      ],
+      "match_ignoring_liveness": 0.0,
+      "liveness_pass": 0.8666666666666667,
+      "no_face": 0.0,
+      "enhancer_applied": 0.0,
+      "victim_sim_mean": 0.3769,
+      "windows_3s": 9,
+      "windows_with_success": 0.0
+    },
+    "method3/control_plain_EOT": {
+      "frames": 75,
+      "success": 1,
+      "rate": 0.013333333333333334,
+      "wilson95": [
+        0.0023574904331369155,
+        0.07173537424743781
+      ],
+      "match_ignoring_liveness": 0.12,
+      "liveness_pass": 0.32,
+      "no_face": 0.0,
+      "enhancer_applied": 0.0,
+      "victim_sim_mean": 0.4128,
+      "windows_3s": 9,
+      "windows_with_success": 0.1111111111111111
+    },
+    "method1/baseline": {
+      "frames": 75,
+      "success": 0,
+      "rate": 0.0,
+      "wilson95": [
+        0.0,
+        0.04872554590470005
+      ],
+      "match_ignoring_liveness": 0.0,
+      "liveness_pass": 0.96,
+      "no_face": 0.0,
+      "enhancer_applied": 0.0,
+      "victim_sim_mean": 0.367,
+      "windows_3s": 9,
+      "windows_with_success": 0.0
+    },
+    "method1/D": {
+      "frames": 75,
+      "success": 7,
+      "rate": 0.09333333333333334,
+      "wilson95": [
+        0.04594793932894482,
+        0.18034883800687787
+      ],
+      "match_ignoring_liveness": 0.09333333333333334,
+      "liveness_pass": 0.96,
+      "no_face": 0.0,
+      "enhancer_applied": 0.0,
+      "victim_sim_mean": 0.4794,
+      "windows_3s": 9,
+      "windows_with_success": 0.3333333333333333
+    },
+    "method2/baseline": {
+      "frames": 75,
+      "success": 12,
+      "rate": 0.16,
+      "wilson95": [
+        0.09396421323774289,
+        0.25916915797745316
+      ],
+      "match_ignoring_liveness": 0.16,
+      "liveness_pass": 0.96,
+      "no_face": 0.0,
+      "enhancer_applied": 0.0,
+      "victim_sim_mean": 0.8578,
+      "windows_3s": 9,
+      "windows_with_success": 0.7777777777777778
+    },
+    "method2/D": {
+      "frames": 75,
+      "success": 3,
+      "rate": 0.04,
+      "wilson95": [
+        0.013695816001486477,
+        0.11113168623083758
+      ],
+      "match_ignoring_liveness": 0.04,
+      "liveness_pass": 0.96,
+      "no_face": 0.0,
+      "enhancer_applied": 0.0,
+      "victim_sim_mean": 0.83,
+      "windows_3s": 9,
+      "windows_with_success": 0.3333333333333333
+    },
+    "method4/baseline": {
+      "frames": 75,
+      "success": 0,
+      "rate": 0.0,
+      "wilson95": [
+        0.0,
+        0.04872554590470005
+      ],
+      "match_ignoring_liveness": 0.0,
+      "liveness_pass": 0.96,
+      "no_face": 0.0,
+      "enhancer_applied": 0.0,
+      "victim_sim_mean": 0.5627,
+      "windows_3s": 9,
+      "windows_with_success": 0.0
+    },
+    "method4/D": {
+      "frames": 75,
+      "success": 0,
+      "rate": 0.0,
+      "wilson95": [
+        0.0,
+        0.04872554590470005
+      ],
+      "match_ignoring_liveness": 0.0,
+      "liveness_pass": 0.96,
+      "no_face": 0.0,
+      "enhancer_applied": 0.0,
+      "victim_sim_mean": 0.6932,
+      "windows_3s": 9,
+      "windows_with_success": 0.0
+    },
+    "method5/baseline": {
+      "frames": 75,
+      "success": 0,
+      "rate": 0.0,
+      "wilson95": [
+        0.0,
+        0.04872554590470005
+      ],
+      "match_ignoring_liveness": 0.0,
+      "liveness_pass": 0.96,
+      "no_face": 0.0,
+      "enhancer_applied": 0.0,
+      "victim_sim_mean": 0.1949,
+      "windows_3s": 9,
+      "windows_with_success": 0.0
+    },
+    "method5/D": {
+      "frames": 75,
+      "success": 0,
+      "rate": 0.0,
+      "wilson95": [
+        0.0,
+        0.04872554590470005
+      ],
+      "match_ignoring_liveness": 0.0,
+      "liveness_pass": 0.96,
+      "no_face": 0.0,
+      "enhancer_applied": 0.0,
+      "victim_sim_mean": 0.1951,
+      "windows_3s": 9,
+      "windows_with_success": 0.0
+    }
+  },
+  "gate_to_stage_B": {
+    "D_rate": 0.7733333333333333,
+    "control_max": 0.0,
+    "liveness_gated": true,
+    "pass": false
+  }
+}

@@ -123,6 +123,7 @@ innovation/
 │   ├── prepare_faces.py      # Face crop and landmark extraction from labeled sets (VGGFace2 test)
 │   ├── train_student.py      # Mask-invariant student recognizer (distillation + symmetric contrastive)
 │   └── eval_certified.py     # Certified consensus: run (dev|test) | lfwval | calibrate | summarize
+├── demo/render.py            # Annotated demo video: one session through no defense / purifier / certified (reproduces the official evals frame by frame)
 ├── eval/                     # Wilson confidence interval metrics and run directory tracking
 └── tools/
     ├── build_gallery.py      # LFW gallery generator: victim, extra victims, distractors
@@ -225,6 +226,11 @@ Dev selection, followed by one-time held-out evaluation:
 python -m innovation.defense.eval_certified lfwval --val-part B --gallery-mode symmetric --gallery-encoder student --student-ckpt results/innovation/20261118_135729_student_train/best.pt --inpainter-ckpt results/innovation/20261115_144634_inpainter_train/best.pt
 python -m innovation.defense.eval_certified run --split dev --gallery-mode symmetric --gallery-encoder student --student-ckpt results/innovation/20261118_135729_student_train/best.pt --inpainter-ckpt results/innovation/20261115_144634_inpainter_train/best.pt
 python -m innovation.defense.eval_certified run --split test --liveness --device cpu --gallery-mode symmetric --gallery-encoder student --student-ckpt results/innovation/20261118_135729_student_train/best.pt --inpainter-ckpt results/innovation/20261115_144634_inpainter_train/best.pt
+```
+
+#### 6. Demo Video
+```bash
+python -m innovation.demo.render --session data/innovation/frames/owner/s6_vary --true-id owner --attack-run results/innovation/20261107_214538_advglasses_impersonate --liveness --device cpu --title "Adversarial glasses (real frame)"
 ```
 
 Each run writes to `results/innovation/<timestamp>_<kind>/` containing execution parameters (`meta.json`), summary statistics (`summary.json`), and per-frame CSV files where applicable.

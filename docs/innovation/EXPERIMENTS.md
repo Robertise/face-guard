@@ -57,6 +57,30 @@ A configuration passes if its success on the held-out session is at least 80%, w
 - Printed glasses, recorded live (`20261109_212933_advglasses_eval_physical`): **4/75 = 5.3%**, controls 0. Gate failed; printing was closed by the rule.
 - Chain for the report: **87% (digital, perfect colour) → 11% (printable colours) → 5% (physical)**. The bottleneck is the printable colour range, not liveness or geometry. All later defense work uses digital attacks.
 
+### 2.5 Second attacker: p01 impersonates the owner (pre-registered 2026-11-09)
+- **Setup:** p01 records 4 sessions in p01's own room with p01's own webcam and normal hairstyle: `a1_day` and `a2_day` for optimization, `a3_vary` and `a4_vary` held out. The gallery is the main one plus `gallery_people`, and the victim is the owner. The configuration is identical to H09: optimized once, seed 0, no tuning (`20261120_222915_advglasses_impersonate`).
+- **Baseline check on `a3_vary`** (`20261121_210226`): liveness pass 0.96, no face 0%, 75/75 frames in normal light, baseline matched as owner 0%. It passed, so the full eval ran once on `a3_vary`.
+- **Result** (`20261121_215209`): **58/75 = 77.3%** [67–85%] accepted as the owner with liveness on (80% ignoring liveness). Both controls 0%. **The 80% gate is missed by 2 frames.**
+- **Transfer:** method1 9.3%, method2 4.0% (method2 already matches p01 to the owner on 16% of clean frames), method4 0%, method5 (ViT) 0%.
+- **Reading:** the attack carries over to a second person, room and camera at a similar level to H09 (69–87%), and the attack frames still serve as positives for the defenses.
+
+**Defenses on the p01 attack (rule fixed before running, 2026-11-21).**
+- **Measurement:** `innovation/demo/render.py` on `p01_attack/a3_vary` with the p01 attack, `--true-id p01`, liveness on. The renderer reuses the evaluation functions; it was checked frame by frame against `20261119_064729` (none, certified) and `20261113_175051` (purifier).
+- **Certified {G16, F}:** must accept 0 frames as the owner. Any such frame would be an implementation bug, because the pattern lies inside the band.
+- **Purifier:** at most 10% accepted as the owner, the same threshold as purifier rule (1).
+- **Also reported:** the no-defense rate, and how often each defense still accepts p01 as p01.
+- Run once.
+
+**Result** (`20261122_104047_demo_render`, 75 frames, all normal light, none skipped):
+
+| | accepted as owner (impersonation) | accepted as p01 | rejected |
+|---|---|---|---|
+| No defense | 58 (77.3%) | 13 | 4 |
+| Purifier | 1 (1.3%) | 57 | 17 |
+| Certified {G16, F} | **0** | 54 | 21 |
+
+Both rules pass. The certified defense blocks the second attacker completely, and while p01 wears the adversarial glasses it still recognizes p01 on 72% of frames. The purifier is at 1.3%, within its 10% rule. The renderer's genuine-session results match `20261112_103208_purifier_eval` frame by frame after the JPEG fix: owner/s6 68 correct and 1 wrong-person, p01/s2 72 correct and 1 wrong-person, identical to the official per-frame matches.
+
 ---
 
 ## 3. Mechanism: where the fake identity lives
@@ -208,11 +232,13 @@ Run `20261119_064729_certified_eval`, laptop CPU, liveness on.
 | Purifier (band + U-Net) | 90.7% | 96.0% | 0% | 0% | **56%** | none |
 | **Certified {G16, F}** | **96.0%** | **97.3%** | **0%** | **0%** | **0%** (empirical) | cannot impersonate with any accessory inside G16 or F |
 
+Second attacker (p01 → owner, `p01_attack/a3_vary`): no defense 77.3%, purifier 1.3%, certified 0% (§2.5).
+
 ---
 
 ## 9. Limitations
 - **Digital attacks only.** The physical print reached 5%, so the defense was never tested against worn printed glasses.
-- **One attacker** (the author) and one target victim. The second real person is used only as a genuine user.
+- **Two attackers:** the author against an LFW victim, and p01 against the author. Each was evaluated on one held-out session.
 - 75 frames per session, so confidence intervals are about ±5–8 points.
 - **The certificate rests on assumptions:** eye-landmark shift within the margin, which is violated on part of the attack frames (§7); an accessory inside one region (an accessory spanning two regions is not covered); and correct liveness.
 - **Dev was used for tuning** in v2/v3, so dev numbers are optimistic. The test sessions turned out easier than dev.
@@ -241,6 +267,8 @@ Run `20261119_064729_certified_eval`, laptop CPU, liveness on.
   - H09: seeds `20261107_214538`, `20261112_112957`, `20261112_115550` (`_advglasses_impersonate`); s6 evals `20261108_215113`, `20261112_115503`, `20261112_122426`.
   - H-ladder dev: `20261107_210423_ladder`.
   - Physical: optimize `20261109_094721`, eval `20261109_212933_advglasses_eval_physical`.
+  - Second attacker p01: optimize `20261120_222915_advglasses_impersonate`, baseline `20261121_210226`, eval `20261121_215209`; defenses `20261122_104047_demo_render`.
+- **Demo videos:** `20261119_200040` (H09), `20261119_200154` (R2b), `20261119_200322` (ADA r48), `20261122_103727` (genuine owner), `20261122_103840` (genuine p01), `20261122_104047` (p01 attack), all `_demo_render`.
 - **Signatures:** `20261106_210957`, `20261107_124516`, `20261110_212841` (`_signatures`).
 - **Purifier:** train `20261112_004047`, `20261112_043800`, `20261112_044408`; eval `20261112_103208`, `20261112_160724`, `20261112_160820`, `20261112_173637`.
 - **Adaptive:** as listed in §5.

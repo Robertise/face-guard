@@ -1,0 +1,42 @@
+{
+  "all_frames": {
+    "none": {
+      "total": 75,
+      "accepted_true": 1,
+      "impersonations": 33,
+      "rejected": 41
+    },
+    "purifier": {
+      "total": 75,
+      "accepted_true": 1,
+      "impersonations": 43,
+      "rejected": 31
+    },
+    "certified": {
+      "total": 75,
+      "accepted_true": 58,
+      "impersonations": 0,
+      "rejected": 17
+    }
+  },
+  "normal_light": {
+    "none": {
+      "total": 75,
+      "accepted_true": 1,
+      "impersonations": 33,
+      "rejected": 41
+    },
+    "purifier": {
+      "total": 75,
+      "accepted_true": 1,
+      "impersonations": 43,
+      "rejected": 31
+    },
+    "certified": {
+      "total": 75,
+      "accepted_true": 58,
+      "impersonations": 0,
+      "rejected": 17
+    }
+  }
+}
