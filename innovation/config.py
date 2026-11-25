@@ -1,15 +1,9 @@
 """
-config.py – innovation settings: feature flags from the environment, every
-threshold and parameter from innovation/config.json.
+config.py – feature flags for the innovation extension from the environment.
 """
 from __future__ import annotations
 
-import json
 import os
-from pathlib import Path
-from typing import Any
-
-CONFIG_PATH = Path(os.environ.get("INNOVATION_CONFIG", Path(__file__).with_name("config.json")))
 
 
 def _flag(name: str) -> bool:
@@ -17,19 +11,10 @@ def _flag(name: str) -> bool:
 
 
 def enabled() -> bool:
-    """INNOVATION_ENABLED=1 mounts the innovation API and creates its tables."""
+    """INNOVATION_ENABLED=1 mounts the innovation API."""
     return _flag("INNOVATION_ENABLED")
 
 
 def research_mode() -> bool:
     """INNOVATION_RESEARCH_MODE=1 unlocks file-mode analysis and data collection."""
     return _flag("INNOVATION_RESEARCH_MODE")
-
-
-def load_config(path: str | Path | None = None) -> dict[str, Any]:
-    with open(path or CONFIG_PATH, "r", encoding="utf-8") as f:
-        cfg = json.load(f)
-    for key in ("challenge", "asr", "voice", "fusion", "thresholds", "media"):
-        if key not in cfg:
-            raise ValueError(f"innovation config is missing '{key}'")
-    return cfg

@@ -124,7 +124,6 @@ def test_wilson_interval():
 
 
 def test_frame_capture_needs_research_mode(monkeypatch, tmp_path):
-    pytest.importorskip("av")              # the innovation API decodes media with PyAV
     from fastapi.testclient import TestClient
     import backend.database as database
     import innovation.api as api

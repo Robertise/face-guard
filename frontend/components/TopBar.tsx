@@ -10,10 +10,10 @@ const LINKS = [
   { href: "/register", label: "Register" },
   { href: "/people", label: "People" },
   { href: "/history", label: "History" },
-  ...(INNOVATION ? [{ href: "/security", label: "Security" }, { href: "/lab", label: "Lab" }] : []),
+  ...(INNOVATION ? [{ href: "/lab", label: "Lab" }] : []),
 ];
 
-/** A link is current on its own page and on the pages below it (/people/SV001/voice is under People). */
+/** A link is current on its own page and on the pages below it. */
 function isCurrent(pathname: string, href: string) {
   return pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
 }

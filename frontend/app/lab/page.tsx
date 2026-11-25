@@ -12,7 +12,7 @@ export default function LabPage() {
       <div className="page-head">
         <div>
           <h1>Lab</h1>
-          <p className="lead">Check that the camera and microphone record cleanly before any verification runs.</p>
+          <p className="lead">Capture frames from the camera for research sessions.</p>
         </div>
       </div>
       <LabView />
