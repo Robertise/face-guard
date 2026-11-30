@@ -51,11 +51,16 @@ export function canSendFrame(ws: WebSocket | null): ws is WebSocket {
  * backend takes longer than the capture interval, and queuing frames makes the
  * results (and the face box) lag further and further behind the camera.
  */
-export function sendFrame(ws: WebSocket, canvas: HTMLCanvasElement, quality = 0.95) {
+export function sendFrame(
+  ws: WebSocket,
+  canvas: HTMLCanvasElement,
+  quality = 0.95,
+  extra?: Record<string, unknown>,
+) {
   if (!canSendFrame(ws)) return;
   const b64 = canvas.toDataURL("image/jpeg", quality);
   inFlight.set(ws, performance.now());
-  ws.send(JSON.stringify({ frame: b64 }));
+  ws.send(JSON.stringify(extra ? { ...extra, frame: b64 } : { frame: b64 }));
 }
 
 /**

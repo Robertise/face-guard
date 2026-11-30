@@ -91,3 +91,5 @@ results/innovation/_cache/
 grid_*.txt
 .claude/
 *.mp4
+# Browser face-landmark runtime for the live demo (downloaded locally, ~30 MB)
+frontend/public/mediapipe/

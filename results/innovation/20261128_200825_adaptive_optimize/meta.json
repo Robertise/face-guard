@@ -1,0 +1,17 @@
+{
+  "run_id": "20261128_200825_adaptive_optimize",
+  "started": "2026-11-28T20:08:25",
+  "git_commit": "35ee33ff7695ca7d14d372c6c2d994210e4235b9",
+  "git_dirty": true,
+  "command": "C:\\Swinburne University\\COS30082 - Applied Machine Learning\\PROJECT\\code-inno\\innovation\\defense\\adaptive.py optimize --ring-px 48 --gallery data/innovation/gallery_demo --victim p01 --device cpu",
+  "args": {},
+  "machine": {
+    "platform": "Windows-11-10.0.26200-SP0",
+    "python": "3.12.15",
+    "processor": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+    "cpu_count": 16,
+    "torch": "2.2.2+cpu",
+    "torch_threads": 12,
+    "cuda": false
+  }
+}

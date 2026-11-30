@@ -87,11 +87,11 @@ python -m pytest
 
 This package attacks the facial attendance system with adversarial eyeglasses, explains why the attack works, and defends against it. The final defense is a multi-mask consensus anchored on eye landmarks, which **certifies** that an attacker cannot impersonate an enrolled subject using an accessory contained inside the protected facial regions.
 
-The full experiment record is documented in [`docs/innovation/EXPERIMENTS.md`](docs/innovation/EXPERIMENTS.md): methods, decision rules fixed before results, benchmark runs, negative results, and limitations.
+The full experiment record is documented in [`docs/innovation/EXPERIMENTS.md`](docs/innovation/EXPERIMENTS.md): methods, development runs, negative results, and limitations.
 
 ### Headline Results (Held-Out Test Sessions, Run `20261119_064729_certified_eval`)
 
-| Configuration | GAR Owner | GAR Second Person | Adversarial Glasses (3 seeds) | Adaptive 17 mm Ring |
+| Configuration | GAR Author | GAR Volunteer | Real-Frame Attack (3 runs) | Adaptive 17 mm Ring |
 | :--- | :---: | :---: | :---: | :---: |
 | **No defense** | 97.3% | 97.3% | 69–87% | 44% |
 | **Purifier (U-Net Inpainter)** | 90.7% | 96.0% | 0% | 56% |
@@ -106,7 +106,7 @@ innovation/
 │   ├── eot.py                # Expectation-Over-Transformation (EOT) augmentations
 │   ├── optimize.py           # Optimize impersonation and dodging textures
 │   ├── evaluate.py           # Score a run on held-out or physical sessions (+ transfer to other backbones)
-│   ├── ladder.py             # Pre-registered ladder of configurations on dev set
+│   ├── ladder.py             # Ladder of configurations compared on dev frames
 │   ├── printability.py       # Color-chart fit and printable gamut loss for physical attempts
 │   ├── export.py             # Export printable frame sheets
 │   ├── signatures.py         # Representation mechanism analysis (S1/S2/S3 cosine shifts)
@@ -124,6 +124,8 @@ innovation/
 │   ├── train_student.py      # Mask-invariant student recognizer (distillation + symmetric contrastive)
 │   └── eval_certified.py     # Certified consensus: run (dev|test) | lfwval | calibrate | summarize
 ├── demo/render.py            # Annotated demo video: one session through no defense / purifier / certified (reproduces the official evals frame by frame)
+├── demo/live.py              # Per-frame engine for the live demo (same steps as render.py, one webcam frame at a time)
+├── live_api.py               # Live demo endpoints: WS /ws/innovation/live, GET /api/innovation/live/config, /overlay/{slot}
 ├── eval/                     # Wilson confidence interval metrics and run directory tracking
 └── tools/
     ├── build_gallery.py      # LFW gallery generator: victim, extra victims, distractors
@@ -156,7 +158,7 @@ Innovation tests: `tests/innovation/` (`pytest tests/innovation`).
 ### Reproducing Innovation Stages
 The exact command line of every reported run is recorded in `results/innovation/<run>/meta.json`. Key commands:
 
-#### 1. Adversarial Glasses Attack (H09 on Real Frame, Seed 0)
+#### 1. Real-Frame Attack (Run 1)
 ```bash
 python -m innovation.attacks.adv_glasses.optimize \
   --attacker-frames data/innovation/frames/owner \
@@ -204,7 +206,7 @@ python -m innovation.defense.train_purifier --data data/innovation/defense/lfw_c
 python -m innovation.defense.eval_purifier --modes none gray purifier --purifier-ckpt results/innovation/20261112_004047_purifier_train/best.pt --extra-gallery data/innovation/gallery_people --liveness
 ```
 
-#### 4. Adaptive Attack (r ∈ {8, 16, 32, 48} px)
+#### 4. Adaptive Rings (2.8, 5.6, 11, 17 mm = `--ring-px` 8, 16, 32, 48)
 ```bash
 python -m innovation.defense.adaptive ring
 python -m innovation.defense.adaptive optimize --ring-px 48 --device cuda
@@ -232,5 +234,30 @@ python -m innovation.defense.eval_certified run --split test --liveness --device
 ```bash
 python -m innovation.demo.render --session data/innovation/frames/owner/s6_vary --true-id owner --attack-run results/innovation/20261107_214538_advglasses_impersonate --liveness --device cpu --title "Adversarial glasses (real frame)"
 ```
+
+#### 7. Live Defense Demo (Check-in Page)
+The Check-in page has a **Defense demo** switch (shown when `NEXT_PUBLIC_INNOVATION=1`). It toggles liveness, the glasses (none / real frame / adaptive ring), and the defense (none / purifier / certified {G16, F}) on the live webcam. Keyboard shortcuts: `L` liveness, `G` glasses, `D` defense. The backend pastes the glasses on every frame and decides with the same per-frame code as `render.py` (`tests/innovation/test_live_engine.py` checks this frame by frame). The browser draws its own copy of the glasses on the video for display only. The demo never writes attendance.
+
+The demo attacks have the author impersonating the volunteer (`p01`). They were made with the same settings as the reported attacks:
+```bash
+python -m innovation.attacks.adv_glasses.optimize --attacker-frames data/innovation/frames/owner --gallery data/innovation/gallery --extra-gallery data/innovation/gallery_people --attacker-id owner --victim p01 --mode impersonate --checkpoint checkpoints/method3_best.pth --frame-mask data/innovation/frame/owner_frame_mask.png --frame-lens data/innovation/frame/owner_frame_lens.png --grow-px 8.0 --clearance-mm 9.0 --ipd-mm 63.0 --tex-res 15 40 --steps 3000 --lr 0.03 --dev-frac 0.2 --dev-mode block --seed 0 --device cpu --eval-sessions s3_vary s4_vary s5_vary s6_vary
+# adaptive.py has no --extra-gallery, so it uses a gallery folder that also contains p01 (copy of data/innovation/gallery + data/innovation/gallery_people/p01)
+python -m innovation.defense.adaptive optimize --ring-px 48 --gallery data/innovation/gallery_demo --victim p01 --device cpu
+```
+Held-out results on author session 6 (75 frames, accepted as the volunteer): real-frame attack 62 / 0 / 0 and 17 mm ring 55 / 67 / 2 for no defense / purifier / certified (runs `20261128_194831`, `20261128_200825`, renders `20261129_151118`, `20261128_205219`). The ring lies outside the certified region, so the 2 frames do not contradict the guarantee.
+
+Setup:
+1. Repo-root `.env`:
+   ```
+   INNOVATION_ENABLED=1
+   INNOVATION_LIVE_FRAME_RUN=results/innovation/20261128_194831_advglasses_impersonate
+   INNOVATION_LIVE_RING_RUN=results/innovation/20261128_200825_adaptive_optimize
+   ```
+2. `frontend/.env.local`: `NEXT_PUBLIC_INNOVATION=1`.
+3. Browser face landmarks (optional, for offline use). Place the MediaPipe Tasks Vision runtime in `frontend/public/mediapipe/` (`vision_bundle.mjs` and `wasm/` from the `@mediapipe/tasks-vision` npm package, plus the model below). Without these files the page loads them from jsDelivr and Google Storage, which needs internet.
+   ```bash
+   curl -L -o frontend/public/mediapipe/face_landmarker.task https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task
+   ```
+4. Start the backend without `--reload` for the smoothest demo, start the frontend, open `/attendance`, and turn on **Defense demo**. The first connection loads the models and builds the galleries (tens of seconds).
 
 Each run writes to `results/innovation/<timestamp>_<kind>/` containing execution parameters (`meta.json`), summary statistics (`summary.json`), and per-frame CSV files where applicable.

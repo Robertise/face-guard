@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { CircleAlert, CircleCheck, LoaderCircle, RotateCcw } from "lucide-react";
 import WebcamCapture from "@/components/WebcamCapture";
@@ -13,7 +13,6 @@ type Message = { tone: "ok" | "bad"; text: string };
 
 export default function RegisterPage() {
   const [result, setResult]     = useState<RegisterResult | null>(null);
-  const { wsRef } = useFrameSocket<RegisterResult>("/ws/register", setResult);
   const [empId, setEmpId]       = useState("");
   const [empName, setEmpName]   = useState("");
   const [captures, setCaptures] = useState<Capture[]>([]);
@@ -26,21 +25,31 @@ export default function RegisterPage() {
   // Next angle to capture
   const nextAngle = ANGLES.find((a) => !capturedAngles.has(a)) ?? null;
 
-  // Auto-capture when angle matches and liveness=Real and NOT already registered
+  const statusRef = useRef(status);
   useEffect(() => {
-    if (status !== "capturing") return;
-    if (result?.already_registered) return;
-    if (!result?.ready_to_capture || !result.head_pose || !result.face_preview) return;
-    const detectedAngle = result.head_pose.angle as Angle | null;
-    if (!detectedAngle || detectedAngle !== nextAngle || capturedAngles.has(detectedAngle)) return;
+    statusRef.current = status;
+  });
 
-    // Capture!
-    setCaptures((prev) => [...prev, {
-      angle: detectedAngle,
-      face_b64: result.face_preview!,
-      preview: `data:image/jpeg;base64,${result.face_preview}`,
-    }]);
-  }, [result, nextAngle, status, capturedAngles]);
+  // Auto-capture when angle matches and liveness=Real and NOT already registered.
+  // Runs in the socket handler (not an effect), so each result is checked once.
+  const handleResult = useCallback((data: RegisterResult) => {
+    setResult(data);
+    if (statusRef.current !== "capturing") return;
+    if (data.already_registered) return;
+    if (!data.ready_to_capture || !data.head_pose || !data.face_preview) return;
+    const detectedAngle = data.head_pose.angle as Angle | null;
+    if (!detectedAngle) return;
+    const face = data.face_preview;
+    setCaptures((prev) => {
+      const taken = new Set(prev.map((c) => c.angle));
+      const next = ANGLES.find((a) => !taken.has(a)) ?? null;
+      if (detectedAngle !== next) return prev;
+      // Capture!
+      return [...prev, { angle: detectedAngle, face_b64: face, preview: `data:image/jpeg;base64,${face}` }];
+    });
+  }, []);
+
+  const { wsRef } = useFrameSocket<RegisterResult>("/ws/register", handleResult);
 
   const startCapture = async () => {
     setTouched(true);

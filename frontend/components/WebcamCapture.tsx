@@ -11,18 +11,22 @@ interface Props {
   onFrameSize?: (size: { width: number; height: number }) => void;
   /** Called with the open camera stream, so a recorder can reuse it instead of opening the camera again. */
   onStream?: (stream: MediaStream | null) => void;
+  /** Optional extra payload fields merged into each frame message. */
+  getExtra?: () => Record<string, unknown>;
   children?: React.ReactNode;
 }
 
-export default function WebcamCapture({ wsRef, intervalMs = 200, onFrame, onFrameSize, onStream, children }: Props) {
+export default function WebcamCapture({ wsRef, intervalMs = 200, onFrame, onFrameSize, onStream, getExtra, children }: Props) {
   const videoRef  = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [aspect, setAspect] = useState("4 / 3");
   const onStreamRef = useRef(onStream);
+  const getExtraRef = useRef(getExtra);
 
   useEffect(() => {
     onStreamRef.current = onStream;
+    getExtraRef.current = getExtra;
   });
 
   useEffect(() => {
@@ -57,7 +61,7 @@ export default function WebcamCapture({ wsRef, intervalMs = 200, onFrame, onFram
       canvas.width  = video.videoWidth  || 640;
       canvas.height = video.videoHeight || 480;
       ctx.drawImage(video, 0, 0);
-      if (canSendFrame(ws)) sendFrame(ws, canvas);
+      if (canSendFrame(ws)) sendFrame(ws, canvas, 0.95, getExtraRef.current?.());
       onFrame?.(canvas);
     }, intervalMs);
 

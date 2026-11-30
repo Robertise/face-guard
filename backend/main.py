@@ -28,7 +28,9 @@ app = FastAPI(title="Face Attendance API")
 # when INNOVATION_ENABLED=1.
 if innovation_config.enabled():
     from innovation.api import router as innovation_router
+    from innovation.live_api import router as innovation_live_router
     app.include_router(innovation_router)
+    app.include_router(innovation_live_router)
 
 cors_origins = ["http://localhost:3000", "http://127.0.0.1:3000"]
 extra_origins = os.getenv("EXTRA_CORS_ORIGINS", "")
