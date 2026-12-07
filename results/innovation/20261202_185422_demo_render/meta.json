@@ -1,0 +1,40 @@
+{
+  "run_id": "20261202_185422_demo_render",
+  "started": "2026-12-02T18:54:22",
+  "git_commit": "e770ce189087eacf1c31801949dc09ed8ab3bfb7",
+  "git_dirty": false,
+  "command": "C:\\Swinburne University\\COS30082 - Applied Machine Learning\\PROJECT\\code-inno\\innovation\\demo\\render.py --session data/innovation/frames/owner/s6_vary --true-id owner --attack-run results/innovation/20261113_075000_adaptive_optimize --liveness --device cpu --title Adaptive attacker (17 mm ring)",
+  "args": {
+    "session": "data\\innovation\\frames\\owner\\s6_vary",
+    "true_id": "owner",
+    "attack_run": "results\\innovation\\20261113_075000_adaptive_optimize",
+    "title": "Adaptive attacker (17 mm ring)",
+    "modes": [
+      "none",
+      "purifier",
+      "certified"
+    ],
+    "certified_set": "G16,F",
+    "gallery": "data\\innovation\\gallery",
+    "extra_gallery": [
+      "data\\innovation\\gallery_people"
+    ],
+    "checkpoint": "checkpoints\\method3_best.pth",
+    "purifier_ckpt": "results/innovation/20261112_004047_purifier_train/best.pt",
+    "inpainter_ckpt": "results/innovation/20261115_144634_inpainter_train/best.pt",
+    "student_ckpt": "results/innovation/20261118_135729_student_train/best.pt",
+    "liveness": true,
+    "fps": 5.0,
+    "device": "cpu",
+    "limit_frames": null
+  },
+  "machine": {
+    "platform": "Windows-11-10.0.26200-SP0",
+    "python": "3.12.15",
+    "processor": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+    "cpu_count": 16,
+    "torch": "2.2.2+cpu",
+    "torch_threads": 12,
+    "cuda": false
+  }
+}

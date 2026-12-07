@@ -1,263 +1,218 @@
-# Face Attendance System with Adversarial Eyeglasses Attack & Certified Defense
+<div align="center">
 
-A real-time webcam-based face attendance system with liveness verification, emotion estimation, and facial recognition, alongside an adversarial eyeglasses attack and certified defense framework.
+# Face Anti-Spoofing & Red-Teaming
 
----
+**A real-time spoof detector trained from scratch, and a red-team study of the face recognizer behind it.**
 
-## 1. System Overview
+![Python](https://img.shields.io/badge/Python-3.10–3.12-3776AB?logo=python&logoColor=white)
+![PyTorch](https://img.shields.io/badge/PyTorch-EE4C2C?logo=pytorch&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-WebSocket-009688?logo=fastapi&logoColor=white)
+![pytest](https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white)
 
-Incoming webcam video frames are processed through a sequential pipeline:
+<br>
 
-1. **Liveness / Anti-spoofing** (`liveness/`): MediaPipe face detection combined with a deep anti-spoofing classifier to distinguish real faces from presentation attacks (photos, replay screens), smoothed across consecutive frames.
-2. **Emotion Recognition & Face Recognition**: Genuine faces proceed to emotion classification (`emotion/`, 7 classes) and face recognition (`backend/face_recognizer.py`, 512-dimensional ArcFace embeddings compared against enrolled identities using cosine similarity).
-3. **Attendance Logging & Registration**: Recognized identities are logged to an SQLite database (`attendance.db`). Unregistered individuals can register multiple face angles via the `/register` web interface.
+<img src="docs/assets/liveness_demo.gif" width="860" alt="A live face is accepted; a photo and a video replayed on a phone are rejected">
 
----
+<sub>A recorded webcam session scored by MultiFTNet, then passed through the app's smoothing and distance gate (captured at 5 fps, played at 2×).</sub>
 
-## 2. Project Structure
+<br><br>
 
-```
-.
-├── backend/                 # FastAPI server: WebSocket (/ws/attendance, /ws/register), REST API, SQLite
-├── frontend/                # Next.js web interface: Overview, Check-in, Register, People, History
-├── liveness/                # Face anti-spoofing module and evaluation tools
-├── emotion/                 # Facial emotion recognition (EmotionCNN)
-├── extreme_cond_enhancer/   # Preprocessing enhancement for extreme lighting conditions
-├── innovation/              # Adversarial eyeglasses attack and certified defense package
-├── results/                 # Evaluation runs and benchmark outputs
-├── tests/                   # Test suite (liveness, recognition, extreme conditions, innovation)
-├── docs/                    # Project documentation and innovation experiment records
-├── requirements.txt         # Runtime Python dependencies
-└── requirements-dev.txt     # Development and testing dependencies
-```
+<table>
+<tr>
+<td align="center" width="25%"><h2>0.983</h2>AUC<br><sub>CelebA-Spoof test, 66k images</sub></td>
+<td align="center" width="25%"><h2>6.1%</h2>EER<br><sub>trained from scratch</sub></td>
+<td align="center" width="25%"><h2>6.6 ms</h2>per face on CPU<br><sub>0.45 M parameters</sub></td>
+<td align="center" width="25%"><h2>0%</h2>impersonation<br><sub>under the certified defense</sub></td>
+</tr>
+</table>
 
----
+[Spoof detector](#spoof-detector) · [Real-time inference](#real-time-inference) · [Red-teaming](#red-teaming-the-recognizer) · [Quickstart](#quickstart)
 
-## 3. Required Checkpoints
+</div>
 
-Pretrained model weights belong in `checkpoints/` (or can be configured via environment variables):
-
-| File | Module | Environment Variables |
-| :--- | :--- | :--- |
-| `checkpoints/liveness_best.pth` + `checkpoints/liveness_config.json` | `LivenessDetector` (Required) | `LIVENESS_CHECKPOINT`, `LIVENESS_CONFIG`, `LIVENESS_THRESHOLD` |
-| `checkpoints/emotion/emotion_best.pt` (or `.pth`) | `EmotionDetector` | `EMOTION_CHECKPOINT` |
-| `checkpoints/method3_best.pth` | `FaceRecognizer` (FaceCNN + ArcFace) | `CHECKPOINT_PATH`, `RECOGNITION_THRESHOLD` (default: 0.5) |
-
-*(Note: `checkpoints/`, `data/`, and `attendance.db` are gitignored and managed locally.)*
+<br>
 
 ---
 
-## 4. Installation & Quickstart
+<br>
 
-### Prerequisites
-- Python 3.10–3.12
-- Node.js 20+
+## Spoof detector
 
-### Setup
+<p align="center"><img src="docs/assets/flow_training.svg" width="900" alt="Training pipeline"></p>
+
+<br>
+
+| Model | Init | Params | AUC | EER | BPCER @ APCER 1% |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **MultiFTNet** (MiniFASNetV2SE + Fourier) | scratch | 0.68 M | **0.983** | 6.13% | 25.0% |
+| MobileNetV3-Large + Fourier (reference) | ImageNet | 3.22 M | 0.980 | 5.76% | 14.1% |
+
+<sub>Official CelebA-Spoof test split: 66,643 images of subjects never seen in training.</sub>
+
+- The from-scratch model matches the fine-tuned reference in AUC with **4.8× fewer parameters**. The reference is better at the strictest operating point.
+- The benchmark threshold did not transfer to the webcam, so the operating threshold is calibrated on webcam data.
+
+<details>
+<summary><b>ROC curve and training setup</b></summary>
+<br>
+<p align="center"><img src="docs/assets/fas_roc.png" width="420" alt="ROC curve on the CelebA-Spoof test split"></p>
+
+- **Data:** 46 of 93 CelebA-Spoof shards (241,424 images: 79,522 live, 161,902 spoof). A weighted sampler balances the live class.
+- **Input:** MediaPipe box rescaled to match the dataset crop (fitted on 2,000 live images, 99.7% detection), resized to 80×80.
+- **Training:** AdamW, learning rate 1e-3, weight decay 5e-4, cosine schedule, batch 256, 30 epochs, seed 42.
+- **Loss:** 0.5 × cross-entropy + 0.5 × MSE between the Fourier branch output and the input's log-magnitude spectrum.
+- **Metrics:** ISO/IEC 30107-3 (APCER, BPCER, ACER), plus threshold-free AUC and EER.
+
+Module docs: [`liveness/README.md`](liveness/README.md)
+</details>
+
+<br>
+
+---
+
+<br>
+
+## Real-time inference
+
+<p align="center"><img src="docs/assets/flow_inference.svg" width="900" alt="Inference pipeline: live, replay and too-far cases"></p>
+
+<br>
+
+- **Same preprocessing everywhere.** One module ([`liveness/fas_common.py`](liveness/fas_common.py)) builds the crop for dataset preparation, training and the webcam.
+- **Decision rule fixed before the numbers.** The smoothing window, hysteresis and distance gate were chosen from **122 configurations** on recorded sessions (live still and moving, photo and video on a phone) using a pass rule written in advance.
+- **Live check.** After webcam calibration, **20 / 20** live and screen-replay trials were classified correctly.
+
+<br>
+
+---
+
+<br>
+
+## Red-teaming the recognizer
+
+Liveness stops photos and replays, but not a **live** attacker wearing a printed accessory.
+I attacked our ArcFace recognizer white-box, located where the fake identity lives, and built a defense with a guarantee.
+
+<br>
+
+<p align="center"><img src="docs/assets/redteam_story.svg" width="900" alt="Attack, diagnose, defend, adaptive attack, certify"></p>
+
+<br>
+
+<p align="center"><img src="docs/assets/redteam_realframe.webp" width="860" alt="Demo: adversarial glasses against no defense, the purifier and the certified defense"></p>
+<p align="center"><sub>A held-out session wearing the real-frame attack. Right: what each system decides and which crop it saw. Red means accepted as the victim.</sub></p>
+
+<br>
+
+<p align="center"><img src="docs/assets/certified_consensus.svg" width="900" alt="Certified multi-mask consensus"></p>
+
+<br>
+
+**Held-out results** (sessions never used for tuning, scored once)
+
+| | No defense | Purifier | Certified {G16, F} |
+| :--- | :---: | :---: | :---: |
+| Genuine acceptance (author / volunteer) | 97.3 / 97.3% | 90.7 / 96.0% | **96.0 / 97.3%** |
+| Real-frame attack, 3 runs | 69–87% | 0% | **0%** |
+| Adaptive 17 mm ring | 44% | 56% | **0%** |
+
+<sub>75 frames per session. 95% Wilson intervals are about ±5–8 points.</sub>
+
+<br>
+
+<details>
+<summary><b>More demos</b></summary>
+<br>
+
+**Adaptive attacker:** the pattern sits on a 17 mm ring just outside the purifier's band. It beats the purifier, not the certified defense.
+
+<p align="center"><img src="docs/assets/redteam_adaptive_ring.webp" width="820" alt="Adaptive ring attack demo"></p>
+
+**Genuine user:** the cost of the guarantee on a normal session.
+
+<p align="center"><img src="docs/assets/redteam_genuine.webp" width="820" alt="Genuine user demo"></p>
+</details>
+
+<details>
+<summary><b>Key plots</b></summary>
+<br>
+
+| Where the fake identity lives | Attack success vs. pupil clearance |
+| :---: | :---: |
+| <img src="docs/assets/band_occlusion.png" width="420"> | <img src="docs/assets/attack_clearance.png" width="420"> |
+| **Adaptive rings vs. each defense** | **Cost of each mask set (genuine acceptance)** |
+| <img src="docs/assets/adaptive_rings.png" width="420"> | <img src="docs/assets/certified_cost.png" width="420"> |
+
+</details>
+
+<details>
+<summary><b>Limitations</b></summary>
+<br>
+
+- **Digital attacks only.** Printer colors cut the attack to 5%, so printed glasses were never tested against the defenses.
+- **Small evaluation.** Webcam liveness checks use one subject and one phone. The red-team study uses two attackers and one held-out session each.
+- **Scope of the guarantee.** It covers glasses up to 5.6 mm beyond the band and forehead accessories. Wider rings were blocked only in observation.
+
+</details>
+
+Full write-up: [EXPERIMENTS.md](docs/innovation/EXPERIMENTS.md) · Commands: [REPRODUCE.md](docs/innovation/REPRODUCE.md)
+
+<br>
+
+---
+
+<br>
+
+## Quickstart
+
 ```bash
 pip install -r requirements.txt
 cd frontend && npm install && cd ..
+
+python -m uvicorn backend.main:app --port 8000   # backend
+cd frontend && npm run dev                       # frontend → http://localhost:3000
 ```
 
-### Running the System
-1. **Start the backend** (from repository root):
-   ```bash
-   python -m uvicorn backend.main:app --reload --port 8000
-   ```
-
-2. **Start the frontend** (in a separate terminal):
-   ```bash
-   cd frontend
-   npm run dev
-   ```
-
-3. Open `http://localhost:3000` in your browser.
-
-*(Optional: Set `TORCH_THREADS=1` if running on systems with hybrid performance/efficiency CPU architectures to optimize latency.)*
-
-### Testing
 ```bash
-pip install -r requirements-dev.txt
-python -m pytest
+pip install -r requirements-dev.txt && python -m pytest   # tests (mocked, no checkpoints needed)
 ```
+
+The live defense demo on the Check-in page is set up in [REPRODUCE.md](docs/innovation/REPRODUCE.md#7-live-defense-demo-check-in-page).
+
+<details>
+<summary><b>Checkpoints</b></summary>
+<br>
+
+Weights are not in git. Place them in `checkpoints/` or point to them with environment variables.
+
+| File | Module | Environment variables |
+| :--- | :--- | :--- |
+| `liveness_best.pth` + `liveness_config.json` | Anti-spoofing (required) | `LIVENESS_CHECKPOINT`, `LIVENESS_CONFIG`, `LIVENESS_THRESHOLD` |
+| `emotion/emotion_best.pt` | Emotion | `EMOTION_CHECKPOINT` |
+| `method3_best.pth` | Face recognition (ArcFace) | `CHECKPOINT_PATH`, `RECOGNITION_THRESHOLD` |
+
+On CPUs with performance and efficiency cores, `TORCH_THREADS=1` lowers latency.
+</details>
+
+<details>
+<summary><b>Repository layout</b></summary>
+<br>
+
+```
+liveness/                anti-spoofing model, crop, smoothing, distance gate, eval tools
+innovation/              red-team study: attacks, purifier, certified defense, demo
+backend/                 FastAPI server: WebSocket check-in / registration, SQLite
+frontend/                Next.js web app
+emotion/                 emotion classifier
+extreme_cond_enhancer/   low-light enhancement before recognition
+tests/                   pytest suites per module
+results/                 evaluation runs (meta.json + summary.json per run)
+docs/                    experiment records, reproduction guide, README assets
+```
+</details>
+
+<br>
 
 ---
 
-## 5. Innovation: Adversarial Eyeglasses Attack & Certified Defense
-
-This package attacks the facial attendance system with adversarial eyeglasses, explains why the attack works, and defends against it. The final defense is a multi-mask consensus anchored on eye landmarks, which **certifies** that an attacker cannot impersonate an enrolled subject using an accessory contained inside the protected facial regions.
-
-The full experiment record is documented in [`docs/innovation/EXPERIMENTS.md`](docs/innovation/EXPERIMENTS.md): methods, development runs, negative results, and limitations.
-
-### Headline Results (Held-Out Test Sessions, Run `20261119_064729_certified_eval`)
-
-| Configuration | GAR Author | GAR Volunteer | Real-Frame Attack (3 runs) | Adaptive 17 mm Ring |
-| :--- | :---: | :---: | :---: | :---: |
-| **No defense** | 97.3% | 97.3% | 69–87% | 44% |
-| **Purifier (U-Net Inpainter)** | 90.7% | 96.0% | 0% | 56% |
-| **Certified Defense {G16, F}** | 96.0% | 97.3% | 0% | 0% |
-
-### Innovation Layout
-```
-innovation/
-├── attacks/adv_glasses/      # Attack: frame geometry, EOT, optimization, evaluation, ladders, printability, signatures
-│   ├── glasses.py            # Frame/texture rendering onto a face (ellipse and photo-based real frame)
-│   ├── faces.py              # Detector, landmark, crop, and gallery helpers (uses baseline pipeline)
-│   ├── eot.py                # Expectation-Over-Transformation (EOT) augmentations
-│   ├── optimize.py           # Optimize impersonation and dodging textures
-│   ├── evaluate.py           # Score a run on held-out or physical sessions (+ transfer to other backbones)
-│   ├── ladder.py             # Ladder of configurations compared on dev frames
-│   ├── printability.py       # Color-chart fit and printable gamut loss for physical attempts
-│   ├── export.py             # Export printable frame sheets
-│   ├── signatures.py         # Representation mechanism analysis (S1/S2/S3 cosine shifts)
-│   └── pipeline.py           # Attack pipeline around the baseline recognizer
-├── defense/
-│   ├── band.py               # Eye-landmark anchored glasses band generator
-│   ├── purifier.py           # U-Net inpainter architecture
-│   ├── prepare.py            # LFW face crops (identities disjoint from gallery)
-│   ├── prepare_landmarks.py  # Landmark extraction (eye landmarks + 468-point mesh)
-│   ├── train_purifier.py, eval_purifier.py
-│   ├── adaptive.py           # Adaptive boundary ring attack against purifier (ring | optimize | eval)
-│   ├── maskset.py            # Certified mask set (G0, G16, G32, G48, L, F)
-│   ├── train_inpainter.py    # Multi-mask inpainter training
-│   ├── prepare_faces.py      # Face crop and landmark extraction from labeled sets (VGGFace2 test)
-│   ├── train_student.py      # Mask-invariant student recognizer (distillation + symmetric contrastive)
-│   └── eval_certified.py     # Certified consensus: run (dev|test) | lfwval | calibrate | summarize
-├── demo/render.py            # Annotated demo video: one session through no defense / purifier / certified (reproduces the official evals frame by frame)
-├── demo/live.py              # Per-frame engine for the live demo (same steps as render.py, one webcam frame at a time)
-├── live_api.py               # Live demo endpoints: WS /ws/innovation/live, GET /api/innovation/live/config, /overlay/{slot}
-├── eval/                     # Wilson confidence interval metrics and run directory tracking
-└── tools/
-    ├── build_gallery.py      # LFW gallery generator: victim, extra victims, distractors
-    └── frame_mask_from_photo.py  # Extract frame and lens masks from photos of physical glasses
-```
-Innovation tests: `tests/innovation/` (`pytest tests/innovation`).
-
-### Innovation Requirements & Environment
-- Python 3.10–3.12, base `requirements.txt`, plus `mediapipe==0.10.14`, `protobuf>=4.25.3,<5`, `numpy==1.26.4`, and `opencv-contrib-python==4.11.0.86`. Linux also requires `libgl1` and `libglib2.0-0`.
-- GPU acceleration is recommended for training the purifier, inpainter, student models, and optimizing adaptive attacks. Evaluation scripts run on CPU.
-- All commands run from the repository root using relative paths.
-
-### Data and Checkpoints
-`data/`, `checkpoints/`, and run checkpoints are gitignored. The owner and second-person webcam frames are personal data and are not published. Expected layout:
-
-| Path | Content |
-| :--- | :--- |
-| `checkpoints/method3_best.pth` | Baseline face recognizer (attack target); `method1/2/4/5_best.pth` for transfer tests |
-| `data/innovation/frames/owner/s1_day1 … s6_vary` | Attacker webcam sessions (75 frames each) |
-| `data/innovation/frames/p01/s1, s2` | Second genuine subject evaluation sessions |
-| `data/innovation/frames/owner_physical/` | Physical attempt recordings |
-| `data/innovation/gallery/` | Enrolled gallery (victim + LFW distractor identities, `_build_report.json`) |
-| `data/innovation/gallery_people/p01/` | Enrolment images for second subject |
-| `data/innovation/frame/` | Real-frame photo, alpha mask, lens geometry |
-| `data/innovation/chart/` | Color calibration chart and fitted color map |
-| `data/innovation/defense/` | Band, boundary rings, LFW crops/landmarks, mask set, VGGFace2 crops |
-| `data/public/lfw/lfw_home/lfw_funneled/` | LFW funneled dataset |
-| `data/vggface2/identity_meta.csv`, `data/vggface2/test/<class_id>/*.jpg` | VGGFace2 test set for gallery filtering and student distillation |
-
-### Reproducing Innovation Stages
-The exact command line of every reported run is recorded in `results/innovation/<run>/meta.json`. Key commands:
-
-#### 1. Real-Frame Attack (Run 1)
-```bash
-python -m innovation.attacks.adv_glasses.optimize \
-  --attacker-frames data/innovation/frames/owner \
-  --gallery data/innovation/gallery \
-  --attacker-id owner \
-  --victim LFW_victim \
-  --mode impersonate \
-  --checkpoint checkpoints/method3_best.pth \
-  --frame-mask data/innovation/frame/owner_frame_mask.png \
-  --frame-lens data/innovation/frame/owner_frame_lens.png \
-  --grow-px 8.0 \
-  --clearance-mm 9.0 \
-  --ipd-mm 63.0 \
-  --tex-res 15 40 \
-  --steps 3000 \
-  --lr 0.03 \
-  --dev-frac 0.2 \
-  --dev-mode block \
-  --seed 0 \
-  --eval-sessions s3_vary s4_vary s5_vary s6_vary
-
-python -m innovation.attacks.adv_glasses.evaluate \
-  --run results/innovation/20261107_214538_advglasses_impersonate \
-  --eval-session s6_vary \
-  --liveness \
-  --transfer method1=checkpoints/method1_best.pth method2=checkpoints/method2_best.pth method4=checkpoints/method4_best.pth method5=checkpoints/method5_best.pth
-```
-`--eval-sessions` must list every held-out session so none leaks into training or dev.
-
-#### 2. Mechanism Analysis
-```bash
-python -m innovation.attacks.adv_glasses.signatures \
-  --extra-gallery data/innovation/gallery_people \
-  --people-sessions p01/s2 p01/s1 \
-  --primary-session p01/s2 \
-  --extra-attack H09=results/innovation/20261107_214538_advglasses_impersonate
-```
-
-#### 3. Purifier
-```bash
-python -m innovation.defense.prepare
-python -m innovation.defense.prepare_landmarks
-python -m innovation.defense.band
-python -m innovation.defense.train_purifier --data data/innovation/defense/lfw_crops --device cuda
-python -m innovation.defense.eval_purifier --modes none gray purifier --purifier-ckpt results/innovation/20261112_004047_purifier_train/best.pt --extra-gallery data/innovation/gallery_people --liveness
-```
-
-#### 4. Adaptive Rings (2.8, 5.6, 11, 17 mm = `--ring-px` 8, 16, 32, 48)
-```bash
-python -m innovation.defense.adaptive ring
-python -m innovation.defense.adaptive optimize --ring-px 48 --device cuda
-python -m innovation.defense.adaptive eval --run results/innovation/20261113_075000_adaptive_optimize --eval-session s6_vary --liveness --device cpu
-```
-
-#### 5. Certified Defense (v3, Final)
-```bash
-python -m innovation.defense.maskset build
-python -m innovation.defense.train_inpainter --device cuda
-python -m innovation.defense.prepare_faces --images-root data/vggface2/test --meta data/vggface2/identity_meta.csv --per-id 60 --out-dir data/innovation/defense/vgg_test --workers 8
-python -m innovation.defense.train_student --fill inpaint --inpainter-ckpt results/innovation/20261115_144634_inpainter_train/best.pt --device cuda
-python -m innovation.defense.train_student --fill inpaint --inpainter-ckpt results/innovation/20261115_144634_inpainter_train/best.pt --init-ckpt results/innovation/20261117_123128_student_train/best.pt --extra-data data/innovation/defense/vgg_test --sym-weight 1.0 --pk 64 --pk-weighting count --epochs 15 --patience 4 --num-workers 8 --device cuda
-```
-The first `train_student` builds the v2 student that initializes v3.
-
-Dev selection, followed by one-time held-out evaluation:
-```bash
-python -m innovation.defense.eval_certified lfwval --val-part B --gallery-mode symmetric --gallery-encoder student --student-ckpt results/innovation/20261118_135729_student_train/best.pt --inpainter-ckpt results/innovation/20261115_144634_inpainter_train/best.pt
-python -m innovation.defense.eval_certified run --split dev --gallery-mode symmetric --gallery-encoder student --student-ckpt results/innovation/20261118_135729_student_train/best.pt --inpainter-ckpt results/innovation/20261115_144634_inpainter_train/best.pt
-python -m innovation.defense.eval_certified run --split test --liveness --device cpu --gallery-mode symmetric --gallery-encoder student --student-ckpt results/innovation/20261118_135729_student_train/best.pt --inpainter-ckpt results/innovation/20261115_144634_inpainter_train/best.pt
-```
-
-#### 6. Demo Video
-```bash
-python -m innovation.demo.render --session data/innovation/frames/owner/s6_vary --true-id owner --attack-run results/innovation/20261107_214538_advglasses_impersonate --liveness --device cpu --title "Adversarial glasses (real frame)"
-```
-
-#### 7. Live Defense Demo (Check-in Page)
-The Check-in page has a **Defense demo** switch (shown when `NEXT_PUBLIC_INNOVATION=1`). It toggles liveness, the glasses (none / real frame / adaptive ring), and the defense (none / purifier / certified {G16, F}) on the live webcam. Keyboard shortcuts: `L` liveness, `G` glasses, `D` defense. The backend pastes the glasses on every frame and decides with the same per-frame code as `render.py` (`tests/innovation/test_live_engine.py` checks this frame by frame). The browser draws its own copy of the glasses on the video for display only. The demo never writes attendance.
-
-The demo attacks have the author impersonating the volunteer (`p01`). They were made with the same settings as the reported attacks:
-```bash
-python -m innovation.attacks.adv_glasses.optimize --attacker-frames data/innovation/frames/owner --gallery data/innovation/gallery --extra-gallery data/innovation/gallery_people --attacker-id owner --victim p01 --mode impersonate --checkpoint checkpoints/method3_best.pth --frame-mask data/innovation/frame/owner_frame_mask.png --frame-lens data/innovation/frame/owner_frame_lens.png --grow-px 8.0 --clearance-mm 9.0 --ipd-mm 63.0 --tex-res 15 40 --steps 3000 --lr 0.03 --dev-frac 0.2 --dev-mode block --seed 0 --device cpu --eval-sessions s3_vary s4_vary s5_vary s6_vary
-# adaptive.py has no --extra-gallery, so it uses a gallery folder that also contains p01 (copy of data/innovation/gallery + data/innovation/gallery_people/p01)
-python -m innovation.defense.adaptive optimize --ring-px 48 --gallery data/innovation/gallery_demo --victim p01 --device cpu
-```
-Held-out results on author session 6 (75 frames, accepted as the volunteer): real-frame attack 62 / 0 / 0 and 17 mm ring 55 / 67 / 2 for no defense / purifier / certified (runs `20261128_194831`, `20261128_200825`, renders `20261129_151118`, `20261128_205219`). The ring lies outside the certified region, so the 2 frames do not contradict the guarantee.
-
-Setup:
-1. Repo-root `.env`:
-   ```
-   INNOVATION_ENABLED=1
-   INNOVATION_LIVE_FRAME_RUN=results/innovation/20261128_194831_advglasses_impersonate
-   INNOVATION_LIVE_RING_RUN=results/innovation/20261128_200825_adaptive_optimize
-   ```
-2. `frontend/.env.local`: `NEXT_PUBLIC_INNOVATION=1`.
-3. Browser face landmarks (optional, for offline use). Place the MediaPipe Tasks Vision runtime in `frontend/public/mediapipe/` (`vision_bundle.mjs` and `wasm/` from the `@mediapipe/tasks-vision` npm package, plus the model below). Without these files the page loads them from jsDelivr and Google Storage, which needs internet.
-   ```bash
-   curl -L -o frontend/public/mediapipe/face_landmarker.task https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task
-   ```
-4. Start the backend without `--reload` for the smoothest demo, start the frontend, open `/attendance`, and turn on **Defense demo**. The first connection loads the models and builds the galleries (tens of seconds).
-
-Each run writes to `results/innovation/<timestamp>_<kind>/` containing execution parameters (`meta.json`), summary statistics (`summary.json`), and per-frame CSV files where applicable.
+<sub>Team project for COS30082 Applied Machine Learning, Swinburne University of Technology (2026). My parts: the anti-spoofing module, its real-time integration, and the red-team study. The recognizer, emotion and lighting modules were built by teammates.</sub>
