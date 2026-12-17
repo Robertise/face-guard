@@ -93,3 +93,7 @@ grid_*.txt
 *.mp4
 # Browser face-landmark runtime for the live demo (downloaded locally, ~30 MB)
 frontend/public/mediapipe/
+
+# Downloaded model files (see `faceguard setup`). Anchored to the repo root, because
+# src/faceguard/models/ is a real package.
+/models/

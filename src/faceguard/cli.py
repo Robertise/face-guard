@@ -7,7 +7,7 @@ from typing import Annotated
 
 import typer
 
-from faceguard import __version__
+from faceguard import __version__, assets
 from faceguard.core import REGISTRY, ConfigError, load_pipeline_config
 
 app = typer.Typer(
@@ -72,6 +72,49 @@ def check(
             f"{missing} stage type(s) are not implemented yet (use --allow-missing to accept).",
             err=True,
         )
+        raise typer.Exit(code=1)
+
+
+def _megabytes(size: int) -> str:
+    return f"{size / 1_000_000:.1f} MB"
+
+
+@app.command()
+def setup(
+    directory: Annotated[
+        Path | None,
+        typer.Option("--dir", help="Models folder (default: $FACEGUARD_MODELS_DIR or ./models)."),
+    ] = None,
+    check: Annotated[
+        bool, typer.Option("--check", help="Only verify the files; download nothing.")
+    ] = False,
+    force: Annotated[
+        bool, typer.Option("--force", help="Replace files that differ from the pinned version.")
+    ] = False,
+) -> None:
+    """Download the model files the pipeline needs and verify them against pinned hashes."""
+    target = assets.models_dir(directory)
+    typer.echo(f"models folder: {target.resolve()}")
+    failed = 0
+    for asset in assets.ASSETS:
+        try:
+            state = (
+                assets.status(asset, target) if check else assets.ensure(asset, target, force=force)
+            )
+        except assets.AssetError as exc:
+            typer.echo(f"error: {exc}", err=True)
+            failed += 1
+            continue
+        typer.echo(f"{state:<10} {asset.name:<32} {_megabytes(asset.size):>8}  {asset.license}")
+        if check and state != "ok":
+            failed += 1
+    if failed:
+        if check:
+            typer.echo(
+                "run `faceguard setup` to download missing files "
+                "(add --force to replace changed ones)",
+                err=True,
+            )
         raise typer.Exit(code=1)
 
 
