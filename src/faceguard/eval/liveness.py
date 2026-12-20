@@ -229,6 +229,7 @@ class ClipScore:
     duration_s: float  # time covered by the scored frames
     raw_correct_frames: int  # scored frames where the single-frame decision was right
     first_real_s: float | None  # seconds from the clip start to the first Real frame
+    gated_frames: int = 0  # scored frames turned away by the face-size gate (too far or too close)
 
 
 def score_clip(
@@ -266,6 +267,7 @@ def score_clip(
         duration_s=duration,
         raw_correct_frames=raw_correct,
         first_real_s=first_real,
+        gated_frames=sum(1 for r in scored if r.gate not in (None, "ok")),
     )
 
 
@@ -324,6 +326,7 @@ def summarise(records: Iterable[FrameRecord]) -> dict[str, Any]:
             "windows": windows,
             "frames": sum(s.frames for s in scores),
             "no_face_rate": _ratio(sum(s.no_face_frames for s in scores), scored),
+            "gated_rate": _ratio(sum(s.gated_frames for s in scores), scored),
             "raw_frame_accuracy": _ratio(sum(s.raw_correct_frames for s in scores), scored),
             "flips_per_min": round(sum(s.flips for s in scores) / minutes, 2) if minutes else None,
             "median_first_real_s": round(statistics.median(first_real), 2) if first_real else None,
@@ -578,10 +581,25 @@ def run_eval(
     return summary
 
 
+def weak_clips(summary: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """Clips whose own window score is below their scenario's target, worst first.
+
+    A scenario can fail because of one or two clips (one session, one lighting); listing them
+    shows whether the weakness is general or specific.
+    """
+    weak = []
+    for clip in summary["clips"]:
+        target = TARGET_REAL if clip["label"] == "real" else TARGET_SPOOF
+        score = clip["window_score"]
+        if score is not None and score < target:
+            weak.append({**clip, "target": target})
+    return sorted(weak, key=lambda c: c["window_score"])
+
+
 def format_table(summary: Mapping[str, Any]) -> str:
     """The per-scenario results as a small text table for the console."""
     header = (
-        f"{'scenario':<20}{'score':>8}{'target':>8}{'ok':>4}{'raw acc':>9}"
+        f"{'scenario':<20}{'score':>8}{'target':>8}{'ok':>4}{'raw acc':>9}{'gated':>7}"
         f"{'flips/min':>11}{'first real':>12}{'ms front':>10}{'ms live':>9}"
     )
     lines = [header, "-" * len(header)]
@@ -593,7 +611,17 @@ def format_table(summary: Mapping[str, Any]) -> str:
         lines.append(
             f"{name:<20}{fmt(s['window_score']):>8}{s['target']:>8.2f}"
             f"{'yes' if s['meets_target'] else 'NO':>4}{fmt(s['raw_frame_accuracy']):>9}"
-            f"{fmt(s['flips_per_min'], '.1f'):>11}{fmt(s['median_first_real_s'], '.2f'):>12}"
+            f"{fmt(s['gated_rate'], '.2f'):>7}{fmt(s['flips_per_min'], '.1f'):>11}"
+            f"{fmt(s['median_first_real_s'], '.2f'):>12}"
             f"{fmt(s['median_ms_frontend'], '.1f'):>10}{fmt(s['median_ms_liveness'], '.1f'):>9}"
         )
+    weak = weak_clips(summary)
+    if weak:
+        lines.append("")
+        lines.append("clips below their target:")
+        for clip in weak:
+            lines.append(
+                f"  {clip['session']}  {clip['scenario']:<18}{clip['window_score']:.3f}"
+                f" (target {clip['target']:.2f})"
+            )
     return "\n".join(lines)
