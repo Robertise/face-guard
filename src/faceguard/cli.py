@@ -25,6 +25,14 @@ app.add_typer(eval_app, name="eval")
 DEFAULT_CONFIG = Path("configs/pipeline.yaml")
 
 
+def _warn(message: str) -> None:
+    """Print a problem on stderr; if the terminal has no usable stderr, print it on stdout."""
+    try:
+        typer.echo(message, err=True)
+    except OSError:  # for example "Windows error 6" when the console handle is invalid
+        typer.echo(message)
+
+
 def _version_callback(value: bool) -> None:
     if value:
         typer.echo(f"faceguard {__version__}")
@@ -60,7 +68,7 @@ def check(
     try:
         cfg = load_pipeline_config(config)
     except (ConfigError, OSError) as exc:
-        typer.echo(f"error: {exc}", err=True)
+        _warn(f"error: {exc}")
         raise typer.Exit(code=2) from exc
 
     missing = 0
@@ -74,10 +82,7 @@ def check(
             missing += 1
         typer.echo(f"{i}. {spec.name:<14} use={spec.use:<14} {status}")
     if missing and not allow_missing:
-        typer.echo(
-            f"{missing} stage type(s) are not implemented yet (use --allow-missing to accept).",
-            err=True,
-        )
+        _warn(f"{missing} stage type(s) are not implemented yet (use --allow-missing to accept).")
         raise typer.Exit(code=1)
 
 
@@ -108,7 +113,7 @@ def setup(
                 assets.status(asset, target) if check else assets.ensure(asset, target, force=force)
             )
         except assets.AssetError as exc:
-            typer.echo(f"error: {exc}", err=True)
+            _warn(f"error: {exc}")
             failed += 1
             continue
         typer.echo(f"{state:<10} {asset.name:<32} {_megabytes(asset.size):>8}  {asset.license}")
@@ -116,10 +121,9 @@ def setup(
             failed += 1
     if failed:
         if check:
-            typer.echo(
+            _warn(
                 "run `faceguard setup` to download missing files "
-                "(add --force to replace changed ones)",
-                err=True,
+                "(add --force to replace changed ones)"
             )
         raise typer.Exit(code=1)
 
@@ -142,19 +146,17 @@ def export_liveness_cmd(
     try:
         from faceguard.models import export as export_module
     except ImportError as exc:
-        typer.echo(
-            f"error: {exc}\ninstall the export tools with `pip install -e .[export]`", err=True
-        )
+        _warn(f"error: {exc}\ninstall the export tools with `pip install -e .[export]`")
         raise typer.Exit(code=1) from exc
     if not checkpoint.is_file():
-        typer.echo(f"error: checkpoint not found: {checkpoint}", err=True)
+        _warn(f"error: checkpoint not found: {checkpoint}")
         raise typer.Exit(code=1)
     target = out or assets.models_dir(None) / "liveness.onnx"
     crops = export_module.crops_from_folder(frames) if frames else None
     try:
         report = export_module.export_liveness(checkpoint, target, crops)
     except RuntimeError as exc:
-        typer.echo(f"error: {exc}", err=True)
+        _warn(f"error: {exc}")
         raise typer.Exit(code=1) from exc
     typer.echo(f"wrote {report.onnx_path}")
     typer.echo(
@@ -211,7 +213,7 @@ def eval_liveness_cmd(
             progress=typer.echo,
         )
     except (liveness_eval.EvalError, FileNotFoundError) as exc:
-        typer.echo(f"error: {exc}", err=True)
+        _warn(f"error: {exc}")
         raise typer.Exit(code=2) from exc
     typer.echo("")
     typer.echo(liveness_eval.format_table(summary))
@@ -227,7 +229,7 @@ def eval_liveness_cmd(
         )
     typer.echo(f"\nwrote {out}/summary.json, frames.csv, meta.json")
     if not summary["meets_targets"]:
-        typer.echo("some scenarios are below their target (see the table)", err=True)
+        _warn("some scenarios are below their target (see the table)")
         raise typer.Exit(code=1)
 
 

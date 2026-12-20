@@ -31,3 +31,21 @@ def test_export_liveness_reports_a_missing_checkpoint(tmp_path):
     result = runner.invoke(app, ["export", "liveness", "--checkpoint", str(tmp_path / "nope.pth")])
     assert result.exit_code == 1
     assert "checkpoint not found" in result.output or "install the export tools" in result.output
+
+
+def test_warning_falls_back_to_stdout_when_stderr_is_unusable(monkeypatch, capsys):
+    """Some Windows consoles raise OSError on stderr; a warning must not crash the command."""
+    import typer
+
+    from faceguard import cli
+
+    real_echo = typer.echo
+
+    def echo(message="", *args, err=False, **kwargs):
+        if err:
+            raise OSError("Windows error 6")
+        real_echo(message, *args, **kwargs)
+
+    monkeypatch.setattr(cli.typer, "echo", echo)
+    cli._warn("something is below target")
+    assert "something is below target" in capsys.readouterr().out
