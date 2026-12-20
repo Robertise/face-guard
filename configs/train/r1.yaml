@@ -1,0 +1,15 @@
+# R1: the light model. MobileFaceNet-style CNN (about 1.2 M parameters) with the ArcFace loss.
+# Meant to run live on a laptop CPU. Train with: faceguard train run configs/train/r1.yaml
+backbone: mobilefacenet
+head: arcface
+scale: 64.0
+margin: 0.5
+epochs: 40
+batch_size: 512
+lr: 0.1                # for batch 512
+weight_decay: 4.0e-5   # small networks underfit with the usual 5e-4
+warmup_epochs: 1
+seed: 0
+data_dir: data/train_arrays
+bench_dir: data/benchmarks
+out_dir: checkpoints/recognition/r1
