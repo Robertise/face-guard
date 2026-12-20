@@ -12,7 +12,6 @@ The model is trained on **CelebA-Spoof** (Hugging Face copy) with $80 \times 80$
 | `fas_common.py` | Single source of preprocessing (resize, normalize), bbox crop, Fourier target, reading/validating `liveness_config.json` |
 | `temporal.py` | `LivenessSmoother`: temporal smoothing + hysteresis; `make_smoother(config)` |
 | `gates.py` | `face_size_status`: distance gate on face width / frame width |
-| `phone_detector.py` | `face_in_phone` + `PhoneDetector` (YOLOv8, offline evaluation only) |
 | `tools/` | Data preparation, capture, evaluation and demo scripts (see section 4) |
 
 Tests: `tests/liveness/`. Evaluation results: `results/liveness/`.
@@ -49,7 +48,7 @@ To switch between Run 2 and Run 3, put the matching pair of files in `checkpoint
 | `checkpoints/liveness_best.pth` + `liveness_config.json` | **Run 3** (`MobileNetV3Large-FT`), with `smoothing` + `gate` | **Demo / system** (default) |
 | `checkpoints/liveness_run3/` | Run 3 (original, same config as root) | Reference |
 | `checkpoints/liveness_run2/` | Run 2 (from scratch), threshold chosen on val (0.8141) | Original for the report |
-| `checkpoints/liveness_run2_live/` | Run 2, live-calibrated threshold 0.10 | Report (from scratch) + baseline for `tools/offline_eval.py` |
+| `checkpoints/liveness_run2_live/` | Run 2, live-calibrated threshold 0.10 | Report (from scratch) + baseline for `faceguard eval liveness` |
 
 Example `liveness_config.json`:
 ```json
@@ -96,12 +95,10 @@ Run from the repo root (default paths such as `results/`, `data/`, `checkpoints/
 
 | Command | Purpose |
 | :--- | :--- |
-| `python -m liveness.tools.demo_photo [--save] [--img path]` | Liveness + emotion on still images in `liveness/tools/samples/` |
-| `python -m liveness.tools.demo_webcam [--cam 0] [--threshold 0.45]` | Real-time liveness + emotion on the webcam (Q/ESC quits, S saves a frame) |
 | `python -m liveness.tools.prepare_fas_data --out-dir ~/fas_data --n-train-shards 12` | Downloads CelebA-Spoof from Hugging Face, calibrates the MediaPipe crop, writes `train/val/test.npz` + `meta.json` |
 | `python -m liveness.tools.capture --person <id>` | Records webcam data in 5 scenarios (real still/motion, spoof photo close/far, spoof video) into `data/liveness_capture/` |
-| `python -m liveness.tools.live_eval [--checkpoint X.pth]` | Threshold calibration + live evaluation, 20 real / 20 spoof trials → `results/liveness/live/` |
-| `python -m liveness.tools.offline_eval --sessions data/liveness_capture --models run3=checkpoints/liveness_best.pth` | Offline evaluation of smoothing/gate policies on captured data → `results/liveness/offline/` |
+| `faceguard eval liveness [--data data/liveness_capture --legacy <frames.csv>]` | Replays the recorded sessions through the new pipeline and scores them with the legacy rules (replaces `offline_eval`) |
+| `faceguard export liveness [--checkpoint X.pth]` | Exports the trained network to `models/liveness.onnx` and checks it against PyTorch |
 | `python -m liveness.tools.fft_probe` | High-frequency / moiré analysis (2D FFT) on the offline eval `frames.csv` |
 
 ---

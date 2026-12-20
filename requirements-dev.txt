@@ -6,4 +6,3 @@ pytest
 matplotlib            # tools/prepare_fas_data.py
 huggingface_hub       # tools/prepare_fas_data.py
 pyarrow<18            # tools/prepare_fas_data.py
-ultralytics           # tools/offline_eval.py (YOLOv8 phone detector)

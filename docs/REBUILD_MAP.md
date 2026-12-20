@@ -11,7 +11,7 @@ This file tracks the move from the coursework layout to the FaceGuard layout. Ea
 | `backend/processing.py` | `src/faceguard/core/pipeline.py` plus stages | 2 to 5 | deleted at the end of Phase 5 |
 | `backend/database.py`, `backend/main.py`, `backend/env.py` | `src/faceguard/store/` and `src/faceguard/app/` | 5 | deleted |
 | `frontend/` (Next.js) | Gradio app in `src/faceguard/app/` | 5 | deleted |
-| `liveness/` | `src/faceguard/liveness/` (crop, gate, smoother), `src/faceguard/stages/liveness.py`, `src/faceguard/models/liveness.py`, `src/faceguard/eval/liveness.py` | 2 | `phone_detector.py` (AGPL) deleted; the rest moved |
+| `liveness/` | `src/faceguard/liveness/` (crop, gate, smoother), `src/faceguard/stages/liveness.py`, `src/faceguard/models/liveness.py`, `src/faceguard/eval/liveness.py` | 2 | deleted in Phase 2: `phone_detector.py` (AGPL), `tools/{offline_eval,live_eval,demo_photo,demo_webcam,draw_utils}.py`, `tools/samples/*.png`; `capture.py`, `prepare_fas_data.py`, `fft_probe.py` stay until Phase 6 |
 | `scripts/parity/` (new, temporary) | one-off checks that a new stage reproduces the legacy result; needs the old mediapipe 0.10 environment for `legacy_boxes.py` | 2 | deleted together with the legacy `liveness/` folder in Phase 6 |
 | `emotion/` | `src/faceguard/stages/emotion.py`, `src/faceguard/models/emotion.py` | 4c | deleted after retraining |
 | `extreme_cond_enhancer/` | `src/faceguard/stages/lighting.py` | 4b | deleted after the new stage passes |
@@ -53,7 +53,6 @@ Names that change with it:
 | `utils/` | empty, not tracked | delete it by hand |
 | `bench_baseline.py`, `baseline_*.json` | not tracked | delete after Phase 0 |
 | `attendance.db`, `.pytest_cache/` | ignored by git | no action |
-| `liveness/tools/samples/*.png` | tracked images | review in Phase 2 |
 | `docs/project_requirements.pdf` | tracked course brief | remove from the public repo in Phase 7 (your decision) |
 | 543 tracked files under `results/` (477 in `results/innovation`) | tracked run logs | Phase 6 keeps only what the write-up cites |
 
