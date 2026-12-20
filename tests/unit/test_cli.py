@@ -18,6 +18,7 @@ def test_check_fails_while_stages_are_missing_unless_allowed():
     relaxed = runner.invoke(app, ["pipeline", "check", "configs/pipeline.yaml", "--allow-missing"])
     assert relaxed.exit_code == 0
     assert "liveness" in relaxed.output and "not implemented" in relaxed.output
+    assert "frontend       use=frontend       ok" in relaxed.output
     assert "disabled" in relaxed.output
 
 
