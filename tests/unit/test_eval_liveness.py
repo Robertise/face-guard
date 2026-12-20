@@ -390,3 +390,42 @@ def test_real_recordings_smoke():
             for row in csv.DictReader(handle):
                 if row["p_live"]:
                     assert 0.0 <= float(row["p_live"]) <= 1.0
+
+
+def test_gated_frames_are_counted_per_scenario():
+    records = [
+        rec_gate(0.5 * i, g)
+        for i, g in enumerate(["too_far", "too_far", "too_far", "ok", "too_far"])
+    ]
+    summary = ev.summarise(records)
+    # scored frames are t >= 1.0: gates too_far, ok, too_far -> 2 of 3
+    assert summary["scenarios"]["far"]["gated_rate"] == pytest.approx(0.6667)
+
+
+def rec_gate(t, gate):
+    return FrameRecord(
+        person="p",
+        session="s1",
+        scenario="far",
+        label="spoof",
+        frame_idx=int(t * 2),
+        t=t,
+        state="Move closer" if gate != "ok" else "Fake",
+        gate=gate,
+    )
+
+
+def test_weak_clips_lists_failing_clips_worst_first_and_the_table_shows_them():
+    good = clip_of(["Real"] * 6, scenario="real_still", session="a")
+    half = clip_of(
+        ["Real", "Real", "Real", "Fake", "Fake", "Fake"], scenario="real_still", session="b"
+    )
+    zero = clip_of(["Fake"] * 6, scenario="real_still", session="c")
+    spoof_ok = clip_of(["Fake"] * 6, scenario="spoof_video", label="spoof", session="a")
+    summary = ev.summarise(good + half + zero + spoof_ok)
+    weak = ev.weak_clips(summary)
+    assert [c["session"] for c in weak] == ["c", "b"]
+    assert weak[0]["target"] == 0.95
+    table = ev.format_table(summary)
+    assert "clips below their target" in table and "gated" in table
+    assert "clips below" not in ev.format_table(ev.summarise(good + spoof_ok))
