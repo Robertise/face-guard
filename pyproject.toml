@@ -21,6 +21,7 @@ dependencies = [
 runtime = ["opencv-python-headless>=4.10", "onnxruntime>=1.20", "mediapipe>=1.4,<2"]
 app = ["faceguard[runtime]", "gradio>=5.0"]
 train = ["faceguard[runtime]", "torch>=2.4", "torchvision>=0.19"]
+export = ["faceguard[train]", "onnx>=1.16"]
 redteam = ["faceguard[train]", "matplotlib>=3.8"]
 dev = ["pytest>=8.0", "ruff>=0.6"]
 

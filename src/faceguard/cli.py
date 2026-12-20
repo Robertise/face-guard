@@ -15,6 +15,10 @@ app = typer.Typer(
 )
 pipeline_app = typer.Typer(help="Inspect pipeline configs.", no_args_is_help=True)
 app.add_typer(pipeline_app, name="pipeline")
+export_app = typer.Typer(
+    help="Convert trained models into files the pipeline runs.", no_args_is_help=True
+)
+app.add_typer(export_app, name="export")
 
 DEFAULT_CONFIG = Path("configs/pipeline.yaml")
 
@@ -116,6 +120,46 @@ def setup(
                 err=True,
             )
         raise typer.Exit(code=1)
+
+
+@export_app.command("liveness")
+def export_liveness_cmd(
+    checkpoint: Annotated[
+        Path, typer.Option(help="PyTorch checkpoint of the liveness network.")
+    ] = Path("checkpoints/liveness_best.pth"),
+    out: Annotated[
+        Path | None,
+        typer.Option(help="Output file (default: <models folder>/liveness.onnx)."),
+    ] = None,
+    frames: Annotated[
+        Path | None,
+        typer.Option(help="Folder of face photos to check the export on, besides random crops."),
+    ] = None,
+) -> None:
+    """Export the liveness network to ONNX and check it gives the same answers as PyTorch."""
+    try:
+        from faceguard.models import export as export_module
+    except ImportError as exc:
+        typer.echo(
+            f"error: {exc}\ninstall the export tools with `pip install -e .[export]`", err=True
+        )
+        raise typer.Exit(code=1) from exc
+    if not checkpoint.is_file():
+        typer.echo(f"error: checkpoint not found: {checkpoint}", err=True)
+        raise typer.Exit(code=1)
+    target = out or assets.models_dir(None) / "liveness.onnx"
+    crops = export_module.crops_from_folder(frames) if frames else None
+    try:
+        report = export_module.export_liveness(checkpoint, target, crops)
+    except RuntimeError as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    typer.echo(f"wrote {report.onnx_path}")
+    typer.echo(
+        f"checked {report.inputs_checked} inputs: max logit difference "
+        f"{report.max_logit_diff:.2e}, max p(live) difference {report.max_p_live_diff:.2e}, "
+        f"decisions {'agree' if report.decisions_agree else 'DIFFER'}"
+    )
 
 
 if __name__ == "__main__":
