@@ -160,3 +160,76 @@ def test_cli_setup_reports_a_changed_file_and_fixes_it_with_force(tmp_path, monk
     fixed = runner.invoke(app, ["setup", "--dir", str(target), "--force"])
     assert fixed.exit_code == 0
     assert assets.status(asset, target) == "ok"
+
+
+# ── files that are published inside a zip archive ──────────────────────────────────────────
+
+
+def make_archive_asset(tmp_path, member="inner.onnx", payload=b"model" * 400):
+    import io
+    import zipfile
+
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as bundle:
+        bundle.writestr("other.bin", b"not wanted")
+        bundle.writestr(member, payload)
+    archive = buffer.getvalue()
+    source = tmp_path / "server" / "bundle.zip"
+    source.parent.mkdir(exist_ok=True)
+    source.write_bytes(archive)
+    asset = Asset(
+        name="p.onnx",
+        url=source.as_uri(),
+        sha256=hashlib.sha256(payload).hexdigest(),
+        size=len(payload),
+        license="research only",
+        purpose="test",
+        member=member,
+        archive_sha256=hashlib.sha256(archive).hexdigest(),
+        archive_size=len(archive),
+        optional=True,
+    )
+    return asset
+
+
+def test_a_file_inside_an_archive_is_extracted_and_verified(tmp_path):
+    asset = make_archive_asset(tmp_path)
+    target = tmp_path / "models"
+    assets.download(asset, target)
+    assert assets.status(asset, target) == "ok"
+    # only the wanted file is written: no archive, no other member, no leftovers
+    assert [p.name for p in target.iterdir()] == ["p.onnx"]
+
+
+def test_archive_with_wrong_hash_is_rejected(tmp_path):
+    asset = dataclasses.replace(make_archive_asset(tmp_path), archive_sha256="0" * 64)
+    with pytest.raises(AssetError, match="SHA-256"):
+        assets.download(asset, tmp_path / "models")
+    assert list((tmp_path / "models").iterdir()) == []
+
+
+def test_member_with_wrong_hash_is_rejected(tmp_path):
+    asset = dataclasses.replace(make_archive_asset(tmp_path), sha256="1" * 64)
+    with pytest.raises(AssetError, match="inside the archive"):
+        assets.download(asset, tmp_path / "models")
+    assert list((tmp_path / "models").iterdir()) == []
+
+
+def test_missing_member_is_an_asset_error(tmp_path):
+    asset = dataclasses.replace(make_archive_asset(tmp_path), member="nope.onnx")
+    with pytest.raises(AssetError, match="cannot read"):
+        assets.download(asset, tmp_path / "models")
+    assert list((tmp_path / "models").iterdir()) == []
+
+
+def test_an_archive_asset_must_pin_its_archive(tmp_path):
+    asset = dataclasses.replace(make_archive_asset(tmp_path), archive_sha256=None)
+    with pytest.raises(AssetError, match="pin the archive"):
+        assets.download(asset, tmp_path / "models")
+
+
+def test_pretrained_models_are_optional_and_known():
+    assert [a.name for a in assets.OPTIONAL_ASSETS] == ["p1_buffalo_l.onnx"]
+    assert all(a.optional for a in assets.OPTIONAL_ASSETS)
+    assert not any(a.optional for a in assets.ASSETS)
+    assert assets.get_asset("p1_buffalo_l.onnx").member == "w600k_r50.onnx"
