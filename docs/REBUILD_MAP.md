@@ -7,7 +7,7 @@ This file tracks the move from the coursework layout to the FaceGuard layout. Ea
 | Today | Becomes | Phase | What happens to the old files |
 | --- | --- | --- | --- |
 | `backend/head_pose.py` | `src/faceguard/stages/headpose.py` | 4a | deleted when the new stage passes its tests |
-| `backend/face_recognizer.py` | `src/faceguard/stages/recognition.py` and `src/faceguard/models/` | 3 | deleted; `method3_best.pth` stays only as the red-team's original target until Phase 6 |
+| `backend/face_recognizer.py` | `src/faceguard/stages/recognition.py`, `src/faceguard/models/backbones.py`, `heads.py`, `src/faceguard/train/` | 3 | kept until Phase 6: the red-team attacks `method3_best.pth` through it, and `faceguard eval recognition --legacy` scores the old model with it |
 | `backend/processing.py` | `src/faceguard/core/pipeline.py` plus stages | 2 to 5 | deleted at the end of Phase 5 |
 | `backend/database.py`, `backend/main.py`, `backend/env.py` | `src/faceguard/store/` and `src/faceguard/app/` | 5 | deleted |
 | `frontend/` (Next.js) | Gradio app in `src/faceguard/app/` | 5 | deleted |
