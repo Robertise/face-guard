@@ -5,6 +5,6 @@ import their heavy dependencies (MediaPipe, ONNX Runtime) only when a stage is b
 import stays cheap. Stages arrive in Phases 2 to 4.
 """
 
-from faceguard.stages import frontend, liveness
+from faceguard.stages import frontend, liveness, recognition
 
-__all__ = ["frontend", "liveness"]
+__all__ = ["frontend", "liveness", "recognition"]
