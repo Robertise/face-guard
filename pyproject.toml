@@ -18,7 +18,7 @@ dependencies = [
 
 [project.optional-dependencies]
 # Each extra is installed only when that part of the project is used.
-runtime = ["opencv-python-headless>=4.10", "onnxruntime>=1.20", "mediapipe>=0.10"]
+runtime = ["opencv-python-headless>=4.10", "onnxruntime>=1.20", "mediapipe>=1.4,<2"]
 app = ["faceguard[runtime]", "gradio>=5.0"]
 train = ["faceguard[runtime]", "torch>=2.4", "torchvision>=0.19"]
 redteam = ["faceguard[train]", "matplotlib>=3.8"]

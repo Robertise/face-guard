@@ -1,4 +1,10 @@
 """Concrete stages (front-end, liveness, head pose, lighting, emotion, recognition).
 
-Each module registers itself with `faceguard.core.REGISTRY`. They arrive in Phases 2 to 4.
+Importing this package registers every stage type with `faceguard.core.REGISTRY`. The modules
+import their heavy dependencies (MediaPipe, ONNX Runtime) only when a stage is built, so this
+import stays cheap. Stages arrive in Phases 2 to 4.
 """
+
+from faceguard.stages import frontend
+
+__all__ = ["frontend"]

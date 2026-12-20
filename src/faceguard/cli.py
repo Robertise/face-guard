@@ -7,7 +7,7 @@ from typing import Annotated
 
 import typer
 
-from faceguard import __version__, assets
+from faceguard import __version__, assets, stages  # noqa: F401 - registers the stage types
 from faceguard.core import REGISTRY, ConfigError, load_pipeline_config
 
 app = typer.Typer(
