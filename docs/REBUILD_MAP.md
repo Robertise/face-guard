@@ -12,6 +12,7 @@ This file tracks the move from the coursework layout to the FaceGuard layout. Ea
 | `backend/database.py`, `backend/main.py`, `backend/env.py` | `src/faceguard/store/` and `src/faceguard/app/` | 5 | deleted |
 | `frontend/` (Next.js) | Gradio app in `src/faceguard/app/` | 5 | deleted |
 | `liveness/` | `src/faceguard/stages/liveness.py`, `src/faceguard/models/liveness.py`, `src/faceguard/eval/liveness.py` | 2 | `phone_detector.py` (AGPL) deleted; the rest moved |
+| `scripts/parity/` (new, temporary) | one-off checks that a new stage reproduces the legacy result; needs the old mediapipe 0.10 environment for `legacy_boxes.py` | 2 | deleted together with the legacy `liveness/` folder in Phase 6 |
 | `emotion/` | `src/faceguard/stages/emotion.py`, `src/faceguard/models/emotion.py` | 4c | deleted after retraining |
 | `extreme_cond_enhancer/` | `src/faceguard/stages/lighting.py` | 4b | deleted after the new stage passes |
 | `innovation/` | **`src/faceguard/redteam/`** (see below) | 6 | moved and split |
