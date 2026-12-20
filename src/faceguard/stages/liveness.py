@@ -149,6 +149,11 @@ class LivenessStage:
             predictor = OnnxPredictor(model_path, threads=threads)
         self._predict = predictor
 
+    @property
+    def threshold(self) -> float:
+        """Probability from which a single frame counts as real."""
+        return self._threshold
+
     def reset(self) -> None:
         """Forget the smoothing window, for example when a new person starts."""
         if self.smoother is not None:

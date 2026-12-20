@@ -19,6 +19,8 @@ export_app = typer.Typer(
     help="Convert trained models into files the pipeline runs.", no_args_is_help=True
 )
 app.add_typer(export_app, name="export")
+eval_app = typer.Typer(help="Measure pipeline parts on recorded data.", no_args_is_help=True)
+app.add_typer(eval_app, name="eval")
 
 DEFAULT_CONFIG = Path("configs/pipeline.yaml")
 
@@ -160,6 +162,73 @@ def export_liveness_cmd(
         f"{report.max_logit_diff:.2e}, max p(live) difference {report.max_p_live_diff:.2e}, "
         f"decisions {'agree' if report.decisions_agree else 'DIFFER'}"
     )
+
+
+@eval_app.command("liveness")
+def eval_liveness_cmd(
+    data: Annotated[
+        Path, typer.Option(help="Folder with the recorded clips (manifest.csv per session).")
+    ] = Path("data/liveness_capture"),
+    out: Annotated[
+        Path, typer.Option(help="Folder for frames.csv, summary.json, meta.json.")
+    ] = Path("results/liveness/replay"),
+    config: Annotated[
+        Path, typer.Option(help="Pipeline config the stage parameters come from.")
+    ] = (DEFAULT_CONFIG),
+    models_dir: Annotated[
+        Path | None, typer.Option("--models-dir", help="Folder with liveness.onnx and the models.")
+    ] = None,
+    legacy: Annotated[
+        Path | None,
+        typer.Option(help="A legacy frames.csv to compare per-frame results with (optional)."),
+    ] = None,
+    legacy_column: Annotated[
+        str, typer.Option(help="Column of the legacy file that holds p(live).")
+    ] = "p_run3",
+    jpeg_quality: Annotated[
+        int,
+        typer.Option(
+            min=0, max=100, help="Re-compress every frame as JPEG first (0 = off; legacy used 95)."
+        ),
+    ] = 0,
+    max_frames: Annotated[
+        int | None, typer.Option(min=1, help="Only the first N frames of every clip (quick test).")
+    ] = None,
+) -> None:
+    """Replay recorded real/spoof clips through the front-end and liveness and score them."""
+    from faceguard.eval import liveness as liveness_eval
+
+    try:
+        summary = liveness_eval.run_eval(
+            data,
+            out,
+            config_path=config,
+            models_dir=models_dir,
+            legacy_csv=legacy,
+            legacy_column=legacy_column,
+            jpeg_quality=jpeg_quality,
+            max_frames=max_frames,
+            progress=typer.echo,
+        )
+    except (liveness_eval.EvalError, FileNotFoundError) as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(code=2) from exc
+    typer.echo("")
+    typer.echo(liveness_eval.format_table(summary))
+    comparison = summary.get("legacy_comparison")
+    if comparison:
+        typer.echo(
+            f"\nlegacy comparison on {comparison['frames_matched']} frames: face in both "
+            f"{comparison['face_in_both']}, only new {comparison['face_only_in_new']}, only "
+            f"legacy {comparison['face_only_in_legacy']}; max box difference "
+            f"{comparison['max_box_diff_px']} px; p(live) difference median "
+            f"{comparison['p_live_diff_median']}, max {comparison['p_live_diff_max']}; decisions "
+            f"agree {comparison['decisions_agree']}/{comparison['decisions_compared']}"
+        )
+    typer.echo(f"\nwrote {out}/summary.json, frames.csv, meta.json")
+    if not summary["meets_targets"]:
+        typer.echo("some scenarios are below their target (see the table)", err=True)
+        raise typer.Exit(code=1)
 
 
 if __name__ == "__main__":
