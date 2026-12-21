@@ -6,15 +6,15 @@ This file tracks the move from the coursework layout to the FaceGuard layout. Ea
 
 | Today | Becomes | Phase | What happens to the old files |
 | --- | --- | --- | --- |
-| `backend/head_pose.py` | `src/faceguard/stages/headpose.py` | 4a | deleted when the new stage passes its tests |
+| `backend/head_pose.py` | `src/faceguard/stages/headpose.py` | 4a (done) | deleted in Phase 5 with the rest of `backend/` |
 | `backend/face_recognizer.py` | `src/faceguard/stages/recognition.py`, `src/faceguard/models/backbones.py`, `heads.py`, `src/faceguard/train/` | 3 | kept until Phase 6: the red-team attacks `method3_best.pth` through it, and `faceguard eval recognition --legacy` scores the old model with it |
-| `backend/processing.py` | `src/faceguard/core/pipeline.py` plus stages | 2 to 5 | deleted at the end of Phase 5 |
-| `backend/database.py`, `backend/main.py`, `backend/env.py` | `src/faceguard/store/` and `src/faceguard/app/` | 5 | deleted |
-| `frontend/` (Next.js) | Gradio app in `src/faceguard/app/` | 5 | deleted |
+| `backend/processing.py` | `src/faceguard/core/pipeline.py` plus stages | 2 to 5 (done) | deleted with the rest of `backend/` once the new app has been checked |
+| `backend/database.py`, `backend/main.py`, `backend/env.py` | `src/faceguard/store.py` and `src/faceguard/app/` (service, ui, render, draw, config) | 5 (done) | deleted once the new app has been checked |
+| `frontend/` (Next.js) | Gradio app in `src/faceguard/app/` | 5 (done) | deleted |
 | `liveness/` | `src/faceguard/liveness/` (crop, gate, smoother), `src/faceguard/stages/liveness.py`, `src/faceguard/models/liveness.py`, `src/faceguard/eval/liveness.py` | 2 | deleted in Phase 2: `phone_detector.py` (AGPL), `tools/{offline_eval,live_eval,demo_photo,demo_webcam,draw_utils}.py`, `tools/samples/*.png`; `capture.py`, `prepare_fas_data.py`, `fft_probe.py` stay until Phase 6 |
 | `scripts/parity/` (new, temporary) | one-off checks that a new stage reproduces the legacy result; needs the old mediapipe 0.10 environment for `legacy_boxes.py` | 2 | deleted together with the legacy `liveness/` folder in Phase 6 |
-| `emotion/` | `src/faceguard/stages/emotion.py`, `src/faceguard/models/emotion.py` | 4c | deleted after retraining |
-| `extreme_cond_enhancer/` | `src/faceguard/stages/lighting.py` | 4b | deleted after the new stage passes |
+| `emotion/` | `src/faceguard/stages/emotion.py`, `src/faceguard/models/emotion.py` | 4c (code done; weights come from the GPU run) | deleted after retraining |
+| `extreme_cond_enhancer/` | `src/faceguard/stages/lighting.py` | 4b (done: stage, classical methods, Zero-DCE++ style network) | deleted after the new stage passes |
 | `innovation/` | **`src/faceguard/redteam/`** (see below) | 6 | moved and split |
 | `tests/liveness`, `tests/extreme_cond_enhancer`, `tests/innovation`, `tests/test_backend_env.py` | `tests/unit/` next to the code they test | with each phase | moved or deleted with their module |
 | `requirements.txt`, `requirements-dev.txt` | extras in `pyproject.toml` | 7 | deleted |
