@@ -245,11 +245,9 @@ def test_legacy_embedder_wraps_the_old_recognizer(monkeypatch) -> None:
             seen.append(face_bgr[0, 0].tolist())
             return np.array([3.0, 4.0])
 
-    pkg = types.ModuleType("backend")
-    mod = types.ModuleType("backend.face_recognizer")
-    mod.FaceRecognizer = Fake
-    monkeypatch.setitem(sys.modules, "backend", pkg)
-    monkeypatch.setitem(sys.modules, "backend.face_recognizer", mod)
+    mod = types.ModuleType("faceguard.redteam.target.legacy")
+    mod.LegacyRecognizer = Fake
+    monkeypatch.setitem(sys.modules, "faceguard.redteam.target.legacy", mod)
     embed = ev.legacy_embedder()
     rgb = np.zeros((1, 112, 112, 3), np.uint8)
     rgb[..., 0] = 200  # red

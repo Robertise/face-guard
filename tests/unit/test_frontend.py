@@ -22,7 +22,7 @@ from faceguard.stages.frontend import (
 
 # A real frame from the author's recordings. `data/` is git-ignored, so on other machines
 # (and in CI) the tests that need it are skipped.
-REAL_FRAME = Path(__file__).resolve().parents[2] / "data/innovation/frames/owner/s1_day1/0000.jpg"
+REAL_FRAME = Path(__file__).resolve().parents[2] / "data/redteam/frames/owner/s1_day1/0000.jpg"
 LEGACY_BOX = [250, 156, 159, 159]  # what the legacy mp.solutions detector returned for REAL_FRAME
 
 

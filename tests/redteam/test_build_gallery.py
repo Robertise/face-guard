@@ -1,5 +1,5 @@
 """
-tests/innovation/test_build_gallery.py
+tests/redteam/test_build_gallery.py
 ======================================
 Tests for L1 gallery builder:
 - Name normalization
@@ -9,15 +9,14 @@ Tests for L1 gallery builder:
 - Preservation of owner/ and refusal to overwrite without --replace
 - Halting on insufficient candidates (< 53)
 """
-from pathlib import Path
 import numpy as np
 import pytest
 import torch
 
-from innovation.tools.build_gallery import (
-    normalize_name,
-    is_bbox_centered,
+from faceguard.redteam.tools.build_gallery import (
     build_gallery,
+    is_bbox_centered,
+    normalize_name,
 )
 
 
@@ -131,12 +130,13 @@ def test_insufficient_candidates_halts(tmp_path, monkeypatch):
 
     # Mock recognizer, detector, arcface calibration, owner frames, and LFW scan
     from unittest.mock import MagicMock
-    import innovation.tools.build_gallery as bg
+
+    import faceguard.redteam.tools.build_gallery as bg
 
     mock_rec = MagicMock()
     mock_rec._model.head.weight = torch.zeros(4000, 512)
     mock_rec.extract_embedding.return_value = np.zeros(512)
-    monkeypatch.setattr(bg, "FaceRecognizer", lambda **kwargs: mock_rec)
+    monkeypatch.setattr(bg, "LegacyRecognizer", lambda **kwargs: mock_rec)
     monkeypatch.setattr(bg, "FaceDetector", lambda **kwargs: MagicMock())
     monkeypatch.setattr(bg, "calibrate_arcface", lambda *args, **kwargs: (0.5, 0.95))
     monkeypatch.setattr(bg, "load_owner_frame_embeddings", lambda *args, **kwargs: [np.zeros(512)])
@@ -199,7 +199,7 @@ def test_preserves_owner_and_refuses_overwrite_without_replace(tmp_path, monkeyp
 
 
 def test_load_vggface2_train_names_with_quoted_commas(tmp_path):
-    from innovation.tools.build_gallery import load_vggface2_train_names
+    from faceguard.redteam.tools.build_gallery import load_vggface2_train_names
     meta_csv = tmp_path / "meta.csv"
     meta_csv.write_text(
         'Class_ID, Name, Sample_Num, Flag, Gender\n'

@@ -11,45 +11,35 @@ from __future__ import annotations
 
 import csv
 import json
-from pathlib import Path
 from types import SimpleNamespace
-from typing import Any
 
 import cv2
 import numpy as np
-import pytest
 import torch
-import torch.nn as nn
 
-from backend.face_recognizer import FaceCNN_ArcFace, FaceRecognizer
-from innovation.attacks.adv_glasses import faces, glasses
-from innovation.defense.train_inpainter import load_inpainter_checkpoint
-from innovation.defense.maskset import (
+from faceguard.redteam.defense.eval_certified import (
+    cmd_run,
+    cmd_summarize,
+    transform_branch_crop,
+)
+from faceguard.redteam.defense.maskset import (
     CANVAS_H,
     CANVAS_OFF,
     CANVAS_W,
-    DELTA,
     MASK_NAMES,
     mask_in_window,
 )
-from innovation.defense.purifier import PurifierUNet
-from innovation.defense.eval_certified import (
-    cmd_calibrate,
-    cmd_lfwval,
-    cmd_run,
-    cmd_summarize,
-    compute_branches_summary,
-    compute_sets_summary,
-    evaluate_certified_session,
-    transform_branch_crop,
-)
-from innovation.defense.train_student import (
+from faceguard.redteam.defense.purifier import PurifierUNet
+from faceguard.redteam.defense.train_inpainter import load_inpainter_checkpoint
+from faceguard.redteam.defense.train_student import (
     LoadedStudent,
     StudentEmbedder,
     identity_is_val_a,
     load_student,
     train_student,
 )
+from faceguard.redteam.target import faces
+from faceguard.redteam.target.legacy import FaceCNN_ArcFace
 
 
 def test_student_end_to_end_invariance_across_masks():

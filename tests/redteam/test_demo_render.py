@@ -1,13 +1,14 @@
 """
-test_demo_render.py - Tests for innovation.demo.render.
+test_demo_render.py - Tests for faceguard.redteam.demo.render.
 """
 from __future__ import annotations
 
-import numpy as np
-import pytest
+from typing import Any
 
-from innovation.defense.eval_certified import compute_sets_summary
-from innovation.demo.render import (
+import numpy as np
+
+from faceguard.redteam.defense.eval_certified import compute_sets_summary
+from faceguard.redteam.demo.render import (
     consensus_decision,
     format_display_name,
     render_frame_layout,
@@ -298,9 +299,11 @@ def test_none_mode_accepts_without_eyes(tmp_path):
     import csv
     import json
     from unittest.mock import MagicMock, patch
+
     import cv2
-    from innovation.attacks.adv_glasses.faces import Gallery
-    from innovation.demo.render import render_demo
+
+    from faceguard.redteam.demo.render import render_demo
+    from faceguard.redteam.target.faces import Gallery
 
     # Create dummy session with 1 frame
     sess_dir = tmp_path / "session"
@@ -313,11 +316,11 @@ def test_none_mode_accepts_without_eyes(tmp_path):
     mock_gal = Gallery({"owner": np.zeros(512, dtype=np.float32)})
 
     with (
-        patch("innovation.demo.render.faces.FaceDetector") as mock_det_cls,
-        patch("innovation.demo.render.faces.EyeLandmarks") as mock_eye_cls,
-        patch("innovation.demo.render.FaceRecognizer") as mock_rec_cls,
-        patch("innovation.demo.render.build_branch_gallery", return_value=(mock_gal, None)),
-        patch("innovation.demo.render.score_against_gallery", return_value={"owner": 0.88}),
+        patch("faceguard.redteam.demo.render.faces.FaceDetector") as mock_det_cls,
+        patch("faceguard.redteam.demo.render.faces.EyeLandmarks") as mock_eye_cls,
+        patch("faceguard.redteam.demo.render.LegacyRecognizer") as mock_rec_cls,
+        patch("faceguard.redteam.demo.render.build_branch_gallery", return_value=(mock_gal, None)),
+        patch("faceguard.redteam.demo.render.score_against_gallery", return_value={"owner": 0.88}),
     ):
         mock_det = MagicMock()
         mock_det.detect.return_value = [10, 10, 80, 80]  # Face detected!
@@ -364,8 +367,10 @@ def test_attack_run_frame_without_eyes_skipped_not_counted(tmp_path):
     import csv
     import json
     from unittest.mock import MagicMock, patch
+
     import cv2
-    from innovation.demo.render import render_demo
+
+    from faceguard.redteam.demo.render import render_demo
 
     # Create dummy session with 1 frame
     sess_dir = tmp_path / "session"
@@ -380,11 +385,11 @@ def test_attack_run_frame_without_eyes_skipped_not_counted(tmp_path):
     out_dir = tmp_path / "out_attack_skipped"
 
     with (
-        patch("innovation.demo.render.faces.FaceDetector") as mock_det_cls,
-        patch("innovation.demo.render.faces.EyeLandmarks") as mock_eye_cls,
-        patch("innovation.demo.render.load_attack_assets", return_value={"seen": np.zeros((10, 10, 3)), "mask": np.zeros((10, 10))}),
-        patch("innovation.demo.render.check_session_not_in_train_dev"),
-        patch("innovation.demo.render.build_branch_gallery", return_value=(MagicMock(), None)),
+        patch("faceguard.redteam.demo.render.faces.FaceDetector") as mock_det_cls,
+        patch("faceguard.redteam.demo.render.faces.EyeLandmarks") as mock_eye_cls,
+        patch("faceguard.redteam.demo.render.load_attack_assets", return_value={"seen": np.zeros((10, 10, 3)), "mask": np.zeros((10, 10))}),
+        patch("faceguard.redteam.demo.render.check_session_not_in_train_dev"),
+        patch("faceguard.redteam.demo.render.build_branch_gallery", return_value=(MagicMock(), None)),
     ):
         mock_det = MagicMock()
         mock_det.detect.return_value = [10, 10, 80, 80]
@@ -428,10 +433,12 @@ def test_attack_run_frame_without_eyes_skipped_not_counted(tmp_path):
 
 def test_purifier_uses_jpeg_encoded_frame_on_genuine(tmp_path):
     """Fix 6: Purifier mode must score jpeg(raw_img, 95) on genuine sessions, while none does not."""
-    import cv2
     from unittest.mock import MagicMock, patch
-    from innovation.attacks.adv_glasses.evaluate import jpeg
-    from innovation.demo.render import render_demo
+
+    import cv2
+
+    from faceguard.redteam.attack.evaluate import jpeg
+    from faceguard.redteam.demo.render import render_demo
 
     sess_dir = tmp_path / "session"
     sess_dir.mkdir()
@@ -453,14 +460,14 @@ def test_purifier_uses_jpeg_encoded_frame_on_genuine(tmp_path):
     dummy_crop = np.full((112, 112, 3), 128, dtype=np.uint8)
 
     with (
-        patch("innovation.demo.render.jpeg", side_effect=spy_jpeg),
-        patch("innovation.demo.render.load_purifier_checkpoint", return_value=MagicMock()),
-        patch("innovation.demo.render.load_band_template", return_value=np.zeros((10, 10))),
-        patch("innovation.demo.render.build_gallery_for_mode", return_value=(mock_gal, None)),
-        patch("innovation.demo.render.transform_crop112", return_value=dummy_crop),
-        patch("innovation.demo.render.faces.FaceDetector") as mock_det_cls,
-        patch("innovation.demo.render.faces.EyeLandmarks") as mock_eye_cls,
-        patch("innovation.demo.render.score_against_gallery", return_value={"owner": 0.8}),
+        patch("faceguard.redteam.demo.render.jpeg", side_effect=spy_jpeg),
+        patch("faceguard.redteam.demo.render.load_purifier_checkpoint", return_value=MagicMock()),
+        patch("faceguard.redteam.demo.render.load_band_template", return_value=np.zeros((10, 10))),
+        patch("faceguard.redteam.demo.render.build_gallery_for_mode", return_value=(mock_gal, None)),
+        patch("faceguard.redteam.demo.render.transform_crop112", return_value=dummy_crop),
+        patch("faceguard.redteam.demo.render.faces.FaceDetector") as mock_det_cls,
+        patch("faceguard.redteam.demo.render.faces.EyeLandmarks") as mock_eye_cls,
+        patch("faceguard.redteam.demo.render.score_against_gallery", return_value={"owner": 0.8}),
     ):
         mock_det = MagicMock()
         mock_det.detect.return_value = [10, 10, 80, 80]

@@ -12,35 +12,28 @@ import csv
 import json
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any
-from unittest.mock import MagicMock
 
 import cv2
 import numpy as np
 import pytest
 import torch
-import torch.nn as nn
 
-from backend.face_recognizer import FaceCNN_ArcFace, FaceRecognizer
-from innovation.attacks.adv_glasses import faces
-from innovation.defense.maskset import (
+import faceguard.redteam.defense.prepare_faces as pf_module
+from faceguard.redteam.defense.eval_certified import (
+    build_branch_gallery,
+    cmd_run,
+)
+from faceguard.redteam.defense.maskset import (
     CANVAS_H,
     CANVAS_W,
     MASK_NAMES,
 )
-from innovation.defense.purifier import PurifierUNet
-from innovation.defense.train_inpainter import LFWMultiMaskDataset
-from innovation.defense.eval_certified import (
-    build_branch_gallery,
-    cmd_run,
-)
-from innovation.defense.prepare_faces import (
-    normalize_name,
+from faceguard.redteam.defense.prepare_faces import (
     prepare_faces_dataset,
 )
-import innovation.defense.prepare_faces as pf_module
-from innovation.defense.train_student import (
-    LoadedStudent,
+from faceguard.redteam.defense.purifier import PurifierUNet
+from faceguard.redteam.defense.train_inpainter import LFWMultiMaskDataset
+from faceguard.redteam.defense.train_student import (
     StudentEmbedder,
     StudentTrainingDataset,
     SymmetricBatchSampler,
@@ -48,6 +41,7 @@ from innovation.defense.train_student import (
     load_student,
     train_student,
 )
+from faceguard.redteam.target.legacy import FaceCNN_ArcFace, LegacyRecognizer
 
 
 def _create_dummy_maskset(maskset_dir: Path) -> None:
@@ -89,7 +83,7 @@ def test_gallery_encoder_student_in_symmetric_mode(tmp_path, monkeypatch):
     _create_mock_student_ckpt(student_ckpt, weight_offset=0.2)
 
     loaded_stu = load_student(student_ckpt, device="cpu")
-    method3_rec = FaceRecognizer(ckpt_path=Path("checkpoints/method3_best.pth"), strict=True)
+    method3_rec = LegacyRecognizer(ckpt_path=Path("checkpoints/method3_best.pth"), strict=True)
 
     # Synthetic gallery face
     gallery_dir = tmp_path / "gallery"
@@ -162,7 +156,7 @@ def test_gallery_encoder_student_in_symmetric_mode(tmp_path, monkeypatch):
     cmd_run(args)
 
     assert (out_dir / "summary.json").exists()
-    with open(out_dir / "summary.json", "r", encoding="utf-8") as fh:
+    with open(out_dir / "summary.json", encoding="utf-8") as fh:
         summary_data = json.load(fh)
 
     assert summary_data["config"]["gallery_encoder"] == "student"
@@ -394,13 +388,13 @@ def test_train_student_extra_data_and_sym_weight(tmp_path):
     assert "val_sym_recog_per_mask" in ckpt_data
 
     # 2. Verify summary.json
-    with open(run_dir / "summary.json", "r", encoding="utf-8") as fh:
+    with open(run_dir / "summary.json", encoding="utf-8") as fh:
         summary = json.load(fh)
     assert "best_val_sym_recog_mean" in summary
     assert "val_sym_recog_per_mask" in summary
 
     # 3. Verify train_log.csv contains loss_supcon and val_sym_recog columns
-    with open(run_dir / "train_log.csv", "r", encoding="utf-8") as fh:
+    with open(run_dir / "train_log.csv", encoding="utf-8") as fh:
         reader = csv.DictReader(fh)
         rows = list(reader)
     assert len(rows) == 1
@@ -450,7 +444,7 @@ def test_v3_backward_compatibility_defaults(tmp_path):
         maskset_dir=maskset_dir,
     )
 
-    with open(run_dir / "meta.json", "r", encoding="utf-8") as fh:
+    with open(run_dir / "meta.json", encoding="utf-8") as fh:
         meta = json.load(fh)
 
     assert meta["sym_weight"] == 0.0
@@ -460,7 +454,7 @@ def test_v3_backward_compatibility_defaults(tmp_path):
     assert meta["pk_weighting"] == "uniform"
     assert meta["num_workers"] == 0
 
-    with open(run_dir / "summary.json", "r", encoding="utf-8") as fh:
+    with open(run_dir / "summary.json", encoding="utf-8") as fh:
         summary = json.load(fh)
     assert "best_val_recog_mean" in summary
 
@@ -501,7 +495,7 @@ def test_system_exit_fail_closed_conditions(tmp_path):
     3. eval_certified with --gallery-encoder student but missing --student-ckpt
     4. prepare_faces with gallery failure or missing meta or empty images-root
     """
-    from innovation.defense.eval_certified import cmd_run, cmd_lfwval, cmd_calibrate
+    from faceguard.redteam.defense.eval_certified import cmd_calibrate, cmd_lfwval, cmd_run
 
     mask_dir = tmp_path / "masks"
     _create_dummy_maskset(mask_dir)
@@ -694,7 +688,7 @@ def test_load_training_shards_path_and_count_validation(tmp_path):
     """
     §7.5 / §7.6e: _load_training_shards raises SystemExit on shard count or paths mismatch line-by-line.
     """
-    from innovation.defense.train_student import _load_training_shards
+    from faceguard.redteam.defense.train_student import _load_training_shards
 
     crops_dir = tmp_path / "crops"
     lm_dir = tmp_path / "landmarks"

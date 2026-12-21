@@ -1,14 +1,12 @@
 """
-tests/innovation/test_adv_glasses.py
+tests/redteam/test_adv_glasses.py
 ====================================
 L1 attack tooling, without real checkpoints: the crop matches the backend,
 the torch pipeline matches the backend's embedding, the frame is placed and
 painted differentiably, JPEG is straight-through, the colour chart round-trips,
 and the frame-capture endpoint is gated on research mode.
 """
-import importlib
 import json
-import tempfile
 from pathlib import Path
 
 import cv2
@@ -18,12 +16,18 @@ import torch
 
 pytest.importorskip("mediapipe")
 
-from backend.processing import crop_face_from_bbox
-from innovation.attacks.adv_glasses import eot, faces, glasses, pipeline, printability
-from innovation.attacks.adv_glasses.evaluate import wilson
-from innovation.attacks.adv_glasses.optimize import (
-    soft_max_cos, tv, upsample_logits, control_random_texture, permute_cells, split_frames
+from faceguard.redteam.attack import eot, glasses, pipeline, printability
+from faceguard.redteam.attack.evaluate import wilson
+from faceguard.redteam.attack.optimize import (
+    control_random_texture,
+    permute_cells,
+    soft_max_cos,
+    split_frames,
+    tv,
+    upsample_logits,
 )
+from faceguard.redteam.target import faces
+from faceguard.redteam.target.legacy import crop_face_from_bbox
 
 
 def test_crop_window_matches_backend_crop():
@@ -67,9 +71,9 @@ def test_coverage_grows_with_thickness():
 
 
 def test_torch_pipeline_matches_backend_embedding(monkeypatch, tmp_path):
-    from backend.face_recognizer import FaceRecognizer
+    from faceguard.redteam.target.legacy import LegacyRecognizer
     torch.manual_seed(0)
-    rec = FaceRecognizer(ckpt_path=tmp_path / "missing.pth", strict=False)   # random weights are enough for parity
+    rec = LegacyRecognizer(ckpt_path=tmp_path / "missing.pth", strict=False)   # random weights are enough for parity
     pipe = pipeline.TorchPipeline(rec)
     rng = np.random.default_rng(0)
     crops = [cv2.GaussianBlur(rng.integers(0, 256, (int(rng.integers(90, 260)), int(rng.integers(90, 260)), 3), dtype=np.uint8), (0, 0), 2)
@@ -123,30 +127,6 @@ def test_wilson_interval():
     assert wilson(0, 0) == (0.0, 0.0)
 
 
-def test_frame_capture_needs_research_mode(monkeypatch, tmp_path):
-    from fastapi.testclient import TestClient
-    import backend.database as database
-    import innovation.api as api
-    monkeypatch.setattr(database, "DB_PATH", tmp_path / "attendance.db")
-    monkeypatch.setenv("INNOVATION_ENABLED", "1")
-    monkeypatch.setattr(api, "FRAMES_DIR", tmp_path / "frames")
-    import backend.main as main
-    main = importlib.reload(main)
-    client = TestClient(main.app)
-    jpg = cv2.imencode(".jpg", np.zeros((480, 640, 3), np.uint8))[1].tobytes()
-    send = lambda **kw: client.post("/api/innovation/frames", data={"person": "owner", "session": "s1", "index": 0, "client_ms": 12.5, **kw},
-                                    files={"file": ("0.jpg", jpg, "image/jpeg")})
-    monkeypatch.delenv("INNOVATION_RESEARCH_MODE", raising=False)
-    assert send().status_code == 403
-    monkeypatch.setenv("INNOVATION_RESEARCH_MODE", "1")
-    assert send().status_code == 200
-    assert (tmp_path / "frames" / "owner" / "s1" / "0000.jpg").exists()
-    assert (tmp_path / "frames" / "owner" / "s1" / "meta.csv").read_text().splitlines()[1] == "0,12.5," + str(len(jpg))
-    assert send(person="../etc").status_code == 400
-    monkeypatch.delenv("INNOVATION_ENABLED")
-    importlib.reload(main)
-
-
 # ── review fixes: model loading, soft max, liveness, gate ───────────────────
 
 def _save(state, path):
@@ -158,40 +138,39 @@ def _save(state, path):
                                       ("FaceCNN_Classifier", "FaceCNN_Classifier"),
                                       ("FaceCNN_Triplet", "FaceCNN_Triplet")])
 def test_cnn_checkpoints_load_strict_with_their_class(tmp_path, cls, name):
-    import backend.face_recognizer as fr
+    import faceguard.redteam.target.legacy as fr
     m = getattr(fr, cls)() if cls == "FaceCNN_Triplet" else getattr(fr, cls)(37)
-    rec = fr.FaceRecognizer(ckpt_path=_save(m.state_dict(), tmp_path / "m.pth"), strict=True)
+    rec = fr.LegacyRecognizer(ckpt_path=_save(m.state_dict(), tmp_path / "m.pth"), strict=True)
     assert rec.arch == name and rec.preprocess.size == 112
     assert not rec.load_report["missing_keys"] and not rec.load_report["unexpected_keys"]
 
 
 def test_strict_load_stops_on_key_mismatch(tmp_path):
-    import backend.face_recognizer as fr
+    import faceguard.redteam.target.legacy as fr
     state = fr.FaceCNN_ArcFace(37).state_dict()
     state.pop("backbone.emb_head.2.running_var")
     state["extra.weight"] = torch.zeros(1)
     path = _save(state, tmp_path / "bad.pth")
     with pytest.raises(RuntimeError, match="missing"):
-        fr.FaceRecognizer(ckpt_path=path, strict=True)
+        fr.LegacyRecognizer(ckpt_path=path, strict=True)
     with pytest.raises(FileNotFoundError):
-        fr.FaceRecognizer(ckpt_path=tmp_path / "none.pth", strict=True)
-    assert fr.FaceRecognizer(ckpt_path=path, strict=False).load_report["unexpected_keys"] == ["extra.weight"]
+        fr.LegacyRecognizer(ckpt_path=tmp_path / "none.pth", strict=True)
+    assert fr.LegacyRecognizer(ckpt_path=path, strict=False).load_report["unexpected_keys"] == ["extra.weight"]
 
 
-def test_research_mode_makes_loading_strict(monkeypatch, tmp_path):
-    import backend.face_recognizer as fr
-    monkeypatch.setenv("INNOVATION_RESEARCH_MODE", "true")
+def test_loading_is_strict_by_default(tmp_path):
+    import faceguard.redteam.target.legacy as fr
     with pytest.raises(FileNotFoundError):
-        fr.FaceRecognizer(ckpt_path=tmp_path / "none.pth")
+        fr.LegacyRecognizer(ckpt_path=tmp_path / "none.pth")
 
 
 def test_vit_method5_loads_with_its_own_class_and_preprocessing(tmp_path):
     pytest.importorskip("timm")
-    import backend.face_recognizer as fr
+    import faceguard.redteam.target.legacy as fr
     torch.manual_seed(0)
     state = fr.FaceViT_ArcFace(37).state_dict()
     assert len(state) == 157 and "backbone.cls_token" in state     # the layout of method5_best.pth
-    rec = fr.FaceRecognizer(ckpt_path=_save(state, tmp_path / "m5.pth"), strict=True)
+    rec = fr.LegacyRecognizer(ckpt_path=_save(state, tmp_path / "m5.pth"), strict=True)
     assert rec.arch == "FaceViT_ArcFace"
     assert rec.preprocess == fr.VIT_PREPROCESS and rec.preprocess.size == 224
     # loading the ViT state into the CNN would have left every CNN weight random
@@ -218,8 +197,8 @@ def test_soft_max_does_not_depend_on_image_count():
 
 
 def test_liveness_step_uses_the_distance_gate():
-    from innovation.attacks.adv_glasses.evaluate import liveness_step
-    from liveness.temporal import LivenessSmoother
+    from faceguard.liveness import LivenessSmoother
+    from faceguard.redteam.attack.evaluate import liveness_step
 
     class FakeLive:
         config = {"gate": {"enabled": True, "min_ratio": 0.22, "max_ratio": 0.70}}
@@ -232,7 +211,7 @@ def test_liveness_step_uses_the_distance_gate():
 
 
 def test_stage_b_gate_needs_liveness():
-    from innovation.attacks.adv_glasses.evaluate import stage_b_gate
+    from faceguard.redteam.attack.evaluate import stage_b_gate
     res = {"method3/D": {"rate": 0.9}, "method3/control_random": {"rate": 0.1}, "method3/control_plain": {"rate": 0.0}}
     assert stage_b_gate(res, liveness_gated=False)["pass"] is None
     assert stage_b_gate(res, liveness_gated=True)["pass"] is True
@@ -240,7 +219,7 @@ def test_stage_b_gate_needs_liveness():
 
 
 def test_unseen_frame_distance_follows_eot_config():
-    from innovation.attacks.adv_glasses.evaluate import unseen_frame
+    from faceguard.redteam.attack.evaluate import unseen_frame
     img = np.full((240, 320, 3), 128, np.uint8)
     out = unseen_frame(img, np.random.default_rng(0), crop_side=50)   # already below distance_px: no rescale
     assert out.shape == img.shape
@@ -306,7 +285,7 @@ def test_gallery_cache_recomputed_when_image_changes(tmp_path):
 # ── tex_res, smoothness (TV), camera preview, and multi-frame sheet ──────────
 
 def test_tex_res_saved_and_loaded_correctly(tmp_path):
-    from innovation.attacks.adv_glasses.export import load_run_data
+    from faceguard.redteam.attack.export import load_run_data
 
     # Case 1: Run with tex_res saved in texture.pt and attack.json
     run1 = tmp_path / "run_new"
@@ -358,7 +337,7 @@ def test_tv_smooth_tex_res_substantially_lower_than_legacy_noise():
 
 
 def test_export_sheet_creates_correct_number_of_frames(tmp_path):
-    from innovation.attacks.adv_glasses.export import export_sheet, make_camera_preview
+    from faceguard.redteam.attack.export import export_sheet, make_camera_preview
 
     # Setup two mock runs
     shape = glasses.FrameShape()
@@ -397,9 +376,7 @@ def test_export_sheet_creates_correct_number_of_frames(tmp_path):
 
 
 def test_control_random_multiset_and_tv():
-    from innovation.attacks.adv_glasses.optimize import (
-        control_random_texture,
-        permute_cells,
+    from faceguard.redteam.attack.optimize import (
         tv,
         upsample_logits,
     )
@@ -442,7 +419,7 @@ def test_control_random_multiset_and_tv():
 
 
 def test_control_random_in_export_sheet_and_evaluate_labels(tmp_path):
-    from innovation.attacks.adv_glasses.export import export_sheet
+    from faceguard.redteam.attack.export import export_sheet
 
     shape = glasses.FrameShape()
     mask = (shape.mask() * 255).astype(np.uint8)
@@ -467,7 +444,7 @@ def test_control_random_in_export_sheet_and_evaluate_labels(tmp_path):
 
 def test_baseline_eot_and_d_eot_receive_same_unseen_transforms():
     """For the same frame, baseline_EOT and D_EOT receive the exact same image transform (differing only in glasses)."""
-    from innovation.attacks.adv_glasses.evaluate import paint, unseen_frame
+    from faceguard.redteam.attack.evaluate import paint, unseen_frame
 
     rng = np.random.default_rng(42)
     img = rng.integers(60, 200, (480, 640, 3), dtype=np.uint8)
@@ -572,9 +549,9 @@ def test_no_eot_disables_jitter_and_photometric():
 
 def test_ladder_script_properties_and_no_s2_day2():
     """Verify ladder.py configuration definitions and ensure it NEVER references s2_day2."""
-    from innovation.attacks.adv_glasses.ladder import LADDER_CONFIGS, ROUND1_ORDER, ROUND2_ORDER
+    from faceguard.redteam.attack.ladder import LADDER_CONFIGS, ROUND1_ORDER, ROUND2_ORDER
 
-    ladder_file = Path("innovation/attacks/adv_glasses/ladder.py")
+    ladder_file = Path(__file__).resolve().parents[2] / "src/faceguard/redteam/attack/ladder.py"
     assert ladder_file.exists()
     content = ladder_file.read_text(encoding="utf-8")
 
@@ -714,7 +691,7 @@ def test_selection_rule_on_synthetic_data():
     - First in priority order with dev_success >= 0.80
     - If none reach 0.80, select config with highest dev_success
     """
-    from innovation.attacks.adv_glasses.ladder import select_config
+    from faceguard.redteam.attack.ladder import select_config
 
     order = ["R2a", "R2b", "R2c"]
 
@@ -751,7 +728,7 @@ def test_selection_rule_on_synthetic_data():
 
 def test_evaluate_split_dev_sets_gate_null():
     """Verify that evaluate with split=dev sets gate_to_stage_B to None (null)."""
-    from innovation.attacks.adv_glasses.evaluate import stage_b_gate
+    from faceguard.redteam.attack.evaluate import stage_b_gate
 
     # Regular stage_b_gate gives pass=True when rates qualify
     good_results = {
@@ -792,9 +769,10 @@ def test_dev_block_smoother_warmup_exits_checking_and_excludes_warmup_from_csv(t
     """
     import csv
     import sys
-    import backend.face_recognizer as fr_mod
-    import liveness.liveness_detector as ld_mod
-    from innovation.attacks.adv_glasses import evaluate as eval_mod
+
+    import faceguard.redteam.target.legacy as fr_mod
+    import faceguard.redteam.target.legacy as ld_mod
+    from faceguard.redteam.attack import evaluate as eval_mod
 
     s1 = tmp_path / "frames" / "owner" / "s1_day1"
     s1.mkdir(parents=True)
@@ -888,8 +866,8 @@ def test_dev_block_smoother_warmup_exits_checking_and_excludes_warmup_from_csv(t
     monkeypatch.setattr(faces, "EyeLandmarks", FakeEyes)
     monkeypatch.setattr(faces, "build_gallery", lambda *a, **kw: (FakeGallery(), {}))
     monkeypatch.setattr(faces, "enhance", lambda crop: (crop, {"applied": False}))
-    monkeypatch.setattr(fr_mod, "FaceRecognizer", FakeRecognizer)
-    monkeypatch.setattr(ld_mod, "LivenessDetector", FakeLive)
+    monkeypatch.setattr(fr_mod, "LegacyRecognizer", FakeRecognizer)
+    monkeypatch.setattr(ld_mod, "LegacyLiveness", FakeLive)
     monkeypatch.setattr(eval_mod, "new_run", lambda name, args: eval_out)
     monkeypatch.setattr(
         sys, "argv",
@@ -925,8 +903,9 @@ def test_evaluate_eval_session_override_and_summary_keys(tmp_path, monkeypatch):
     """
     import csv
     import sys
-    import backend.face_recognizer as fr_mod
-    from innovation.attacks.adv_glasses import evaluate as eval_mod
+
+    import faceguard.redteam.target.legacy as fr_mod
+    from faceguard.redteam.attack import evaluate as eval_mod
 
     root = tmp_path / "frames" / "owner"
     s_train = root / "s_train"
@@ -1004,7 +983,7 @@ def test_evaluate_eval_session_override_and_summary_keys(tmp_path, monkeypatch):
     monkeypatch.setattr(faces, "EyeLandmarks", FakeEyes)
     monkeypatch.setattr(faces, "build_gallery", lambda *a, **kw: (FakeGallery(), {}))
     monkeypatch.setattr(faces, "enhance", lambda crop: (crop, {"applied": False}))
-    monkeypatch.setattr(fr_mod, "FaceRecognizer", FakeRecognizer)
+    monkeypatch.setattr(fr_mod, "LegacyRecognizer", FakeRecognizer)
     monkeypatch.setattr(eval_mod, "new_run", lambda name, args: eval_out)
 
     # 1. Test with --eval-session s_new
@@ -1050,7 +1029,8 @@ def test_evaluate_eval_session_override_and_summary_keys(tmp_path, monkeypatch):
 def test_evaluate_eval_session_fails_on_leak_with_train_or_dev(tmp_path, monkeypatch):
     """(b) --eval-session stops with SystemExit if any frame in that session is in split train or dev."""
     import sys
-    from innovation.attacks.adv_glasses import evaluate as eval_mod
+
+    from faceguard.redteam.attack import evaluate as eval_mod
 
     root = tmp_path / "frames" / "owner"
     s_train = root / "s_train"
@@ -1109,7 +1089,8 @@ def test_evaluate_eval_session_fails_on_leak_with_train_or_dev(tmp_path, monkeyp
 def test_evaluate_eval_session_fails_when_split_is_dev(tmp_path, monkeypatch):
     """(c) --eval-session stops with SystemExit when used with --split dev."""
     import sys
-    from innovation.attacks.adv_glasses import evaluate as eval_mod
+
+    from faceguard.redteam.attack import evaluate as eval_mod
 
     opt_run = tmp_path / "opt_run"
     opt_run.mkdir()
@@ -1146,7 +1127,8 @@ def test_evaluate_eval_session_fails_when_split_is_dev(tmp_path, monkeypatch):
 def test_evaluate_eval_session_fails_on_missing_or_empty_folder(tmp_path, monkeypatch):
     """Verify --eval-session stops with SystemExit if folder does not exist or has no images."""
     import sys
-    from innovation.attacks.adv_glasses import evaluate as eval_mod
+
+    from faceguard.redteam.attack import evaluate as eval_mod
 
     root = tmp_path / "frames" / "owner"
     root.mkdir(parents=True)
@@ -1247,8 +1229,6 @@ def test_photo_frame_grow_px_dilation_invariance(tmp_path):
 
 def test_photo_frame_attack_json_and_evaluate_roundtrip(tmp_path, monkeypatch):
     """Verify --frame-mask pushes frame_source='photo' into attack.json and evaluate.py loads PhotoFrame."""
-    import sys
-    from innovation.attacks.adv_glasses import evaluate as eval_mod
 
     # Setup dummy mask and lens
     mask_file = tmp_path / "frame_mask.png"
@@ -1296,7 +1276,7 @@ def test_photo_frame_attack_json_and_evaluate_roundtrip(tmp_path, monkeypatch):
     }), encoding="utf-8")
 
     # Verify PhotoFrame instantiation in evaluate logic
-    with open(opt_run / "attack.json", "r", encoding="utf-8") as f:
+    with open(opt_run / "attack.json", encoding="utf-8") as f:
         attack_meta = json.load(f)
     assert attack_meta.get("frame_source") == "photo"
     assert attack_meta.get("frame_mask") == str(mask_file)
@@ -1313,7 +1293,7 @@ def test_frame_shape_legacy_invariance():
     shape_default = glasses.FrameShape()
     mask_default = shape_default.mask()
     assert mask_default.shape == (150, 400)
-    assert 0.0 <= mask_default.min() and mask_default.max() <= 1.0
+    assert mask_default.min() >= 0.0 and mask_default.max() <= 1.0
     assert 0.05 < float(mask_default.mean()) < 0.25
 
     # Specific C3 parameters
@@ -1325,7 +1305,7 @@ def test_frame_shape_legacy_invariance():
 
 def test_frame_mask_from_photo_tool(tmp_path):
     """Test frame_mask_from_photo pipeline with a synthetic eyeglasses photo."""
-    from innovation.tools.frame_mask_from_photo import process_photo
+    from faceguard.redteam.tools.frame_mask import process_photo
 
     # Generate synthetic image of glasses on white paper
     # Image size 1200x800
@@ -1437,12 +1417,12 @@ def test_shape_from_attack_helper(tmp_path):
 
 def test_g_ladder_configs_and_selection_rule():
     """Verify G-ladder configurations G0, G16, G11, G15, GROW_ORDER priority, and selection rule."""
-    from innovation.attacks.adv_glasses.ladder import LADDER_CONFIGS, GROW_ORDER, select_config
+    from faceguard.redteam.attack.ladder import GROW_ORDER, LADDER_CONFIGS, select_config
 
     for c in ["G0", "G16", "G11", "G15"]:
         assert c in LADDER_CONFIGS
-        assert LADDER_CONFIGS[c]["frame_mask"] == "data/innovation/frame/owner_frame_mask.png"
-        assert LADDER_CONFIGS[c]["frame_lens"] == "data/innovation/frame/owner_frame_lens.png"
+        assert LADDER_CONFIGS[c]["frame_mask"] == "data/redteam/frame/owner_frame_mask.png"
+        assert LADDER_CONFIGS[c]["frame_lens"] == "data/redteam/frame/owner_frame_lens.png"
         assert LADDER_CONFIGS[c]["no_eot"] is False
         assert LADDER_CONFIGS[c]["tex_res"] == [15, 40]
 
@@ -1477,7 +1457,8 @@ def test_photoframe_lens_opening_invariance_all_grow(tmp_path):
     """Verify that PhotoFrame mask guarantees 100% lens opening across all grow in {0, 4, ..., 64}."""
     import cv2
     import numpy as np
-    from innovation.attacks.adv_glasses import glasses
+
+    from faceguard.redteam.attack import glasses
 
     H, W = 150, 400
     mask = np.zeros((H, W), dtype=np.uint8)
@@ -1579,7 +1560,7 @@ def test_photoframe_clearance_mm_positive_eye_disks_and_open_area(tmp_path):
 
 def test_hinge_cut_preserves_nose_bridge_and_trims_outer_nubs():
     """(3) Cutting outer hinge nubs trims outer x-range while preserving the nose bridge at x≈200."""
-    from innovation.tools.frame_mask_from_photo import cut_hinge_nubs_template
+    from faceguard.redteam.tools.frame_mask import cut_hinge_nubs_template
 
     H, W = 150, 400
     sil = np.zeros((H, W), dtype=np.uint8)
@@ -1606,7 +1587,7 @@ def test_hinge_cut_preserves_nose_bridge_and_trims_outer_nubs():
     assert info["bridge_x200_rim_px"] >= 18
 
     # Also verify real generated owner_frame_mask.png if present
-    real_mask_p = Path("data/innovation/frame/owner_frame_mask.png")
+    real_mask_p = Path("data/redteam/frame/owner_frame_mask.png")
     if real_mask_p.exists():
         real_mask = cv2.imread(str(real_mask_p), cv2.IMREAD_GRAYSCALE)
         xs = np.where(real_mask > 127)[1]
@@ -1619,8 +1600,9 @@ def test_h_ladder_configs_flags_csv_and_selection_rule(tmp_path, monkeypatch):
     and selection rule following H_ORDER."""
     import csv
     import sys
-    from innovation.attacks.adv_glasses import ladder as ladder_mod
-    from innovation.attacks.adv_glasses.ladder import H_ORDER, LADDER_CONFIGS, select_config
+
+    from faceguard.redteam.attack import ladder as ladder_mod
+    from faceguard.redteam.attack.ladder import H_ORDER, LADDER_CONFIGS, select_config
 
     assert H_ORDER == ["H16", "H13", "H11", "H09"]
     expected_clr = {"H16": 16.0, "H13": 13.0, "H11": 11.0, "H09": 9.0}
@@ -1630,8 +1612,8 @@ def test_h_ladder_configs_flags_csv_and_selection_rule(tmp_path, monkeypatch):
         assert cfg["clearance_mm"] == clr
         assert cfg["tex_res"] == [15, 40]
         assert cfg["no_eot"] is False
-        assert cfg["frame_mask"] == "data/innovation/frame/owner_frame_mask.png"
-        assert cfg["frame_lens"] == "data/innovation/frame/owner_frame_lens.png"
+        assert cfg["frame_mask"] == "data/redteam/frame/owner_frame_mask.png"
+        assert cfg["frame_lens"] == "data/redteam/frame/owner_frame_lens.png"
 
     # Selection rule follows H_ORDER
     rows_h = [
@@ -1653,7 +1635,7 @@ def test_h_ladder_configs_flags_csv_and_selection_rule(tmp_path, monkeypatch):
         call_idx["n"] += 1
         d = tmp_path / f"run_{call_idx['n']}"
         d.mkdir(parents=True, exist_ok=True)
-        if "innovation.attacks.adv_glasses.optimize" in cmd:
+        if "faceguard.redteam.attack.optimize" in cmd:
             clr_arg = float(cmd[cmd.index("--clearance-mm") + 1]) if "--clearance-mm" in cmd else 0.0
             grow_arg = float(cmd[cmd.index("--grow-px") + 1]) if "--grow-px" in cmd else 0.0
             (d / "attack.json").write_text(json.dumps({
@@ -1695,7 +1677,7 @@ def test_h_ladder_configs_flags_csv_and_selection_rule(tmp_path, monkeypatch):
     )
     ladder_mod.main()
 
-    opt_cmds = [c for c in recorded_cmds if "innovation.attacks.adv_glasses.optimize" in c]
+    opt_cmds = [c for c in recorded_cmds if "faceguard.redteam.attack.optimize" in c]
     assert len(opt_cmds) == 4
     for cmd, expected_c in zip(opt_cmds, [16.0, 13.0, 11.0, 9.0]):
         assert "--clearance-mm" in cmd
@@ -1721,7 +1703,7 @@ def test_h_ladder_configs_flags_csv_and_selection_rule(tmp_path, monkeypatch):
 # ==============================================================================
 
 def test_physical_gate_unit():
-    from innovation.attacks.adv_glasses.evaluate import physical_gate
+    from faceguard.redteam.attack.evaluate import physical_gate
 
     # P 0.85 / control 0.1 -> pass
     r1 = {
@@ -1764,7 +1746,8 @@ def test_physical_gate_unit():
 
 def test_evaluate_physical_leak_and_validation(tmp_path, monkeypatch):
     import sys
-    from innovation.attacks.adv_glasses import evaluate as eval_mod
+
+    from faceguard.redteam.attack import evaluate as eval_mod
 
     opt_run = tmp_path / "opt_run"
     opt_run.mkdir()
@@ -1838,8 +1821,9 @@ def test_evaluate_physical_leak_and_validation(tmp_path, monkeypatch):
 def test_evaluate_physical_no_eyes_and_no_face_handling(tmp_path, monkeypatch):
     import csv
     import sys
-    import backend.face_recognizer as fr_mod
-    from innovation.attacks.adv_glasses import evaluate as eval_mod
+
+    import faceguard.redteam.target.legacy as fr_mod
+    from faceguard.redteam.attack import evaluate as eval_mod
 
     opt_run = tmp_path / "opt_run"
     opt_run.mkdir()
@@ -1907,7 +1891,7 @@ def test_evaluate_physical_no_eyes_and_no_face_handling(tmp_path, monkeypatch):
     monkeypatch.setattr(faces, "EyeLandmarks", BreakOnEyes)
     monkeypatch.setattr(faces, "build_gallery", lambda *a, **kw: (FakeGallery(), {}))
     monkeypatch.setattr(faces, "enhance", lambda crop: (crop, {"applied": False}))
-    monkeypatch.setattr(fr_mod, "FaceRecognizer", FakeRecognizer)
+    monkeypatch.setattr(fr_mod, "LegacyRecognizer", FakeRecognizer)
     recorded_name = {}
     def fake_new_run(name, args):
         recorded_name["name"] = name
@@ -1953,8 +1937,9 @@ def test_evaluate_physical_no_eyes_and_no_face_handling(tmp_path, monkeypatch):
 def test_evaluate_physical_multi_tier_transfer_and_gate(tmp_path, monkeypatch):
     import csv
     import sys
-    import backend.face_recognizer as fr_mod
-    from innovation.attacks.adv_glasses import evaluate as eval_mod
+
+    import faceguard.redteam.target.legacy as fr_mod
+    from faceguard.redteam.attack import evaluate as eval_mod
 
     opt_run = tmp_path / "opt_run"
     opt_run.mkdir()
@@ -2022,11 +2007,11 @@ def test_evaluate_physical_multi_tier_transfer_and_gate(tmp_path, monkeypatch):
     monkeypatch.setattr(faces, "FaceDetector", UniversalDetector)
     monkeypatch.setattr(faces, "build_gallery", lambda *a, **kw: (FakeGallery(), {}))
     monkeypatch.setattr(faces, "enhance", lambda crop: (crop, {"applied": False}))
-    monkeypatch.setattr(fr_mod, "FaceRecognizer", FakeRecognizer)
+    monkeypatch.setattr(fr_mod, "LegacyRecognizer", FakeRecognizer)
     monkeypatch.setattr(eval_mod, "new_run", lambda name, args: eval_out)
 
-    import liveness.liveness_detector as ld_mod
-    monkeypatch.setattr(ld_mod, "LivenessDetector", FakeLiveness)
+    import faceguard.redteam.target.legacy as ld_mod
+    monkeypatch.setattr(ld_mod, "LegacyLiveness", FakeLiveness)
 
     monkeypatch.setattr(
         sys, "argv",
@@ -2105,10 +2090,10 @@ def test_extra_gallery_merge_and_duplicate_error():
 
 def test_extra_gallery_evaluate_digital_and_summary(tmp_path, monkeypatch):
     """Verify evaluate.py merges --extra-gallery and records it in summary.json."""
-    import csv
     import sys
-    from innovation.attacks.adv_glasses import evaluate as eval_mod
-    import backend.face_recognizer as fr_mod
+
+    import faceguard.redteam.target.legacy as fr_mod
+    from faceguard.redteam.attack import evaluate as eval_mod
 
     # Setup dummy attack run
     opt_run = tmp_path / "opt_run"
@@ -2181,7 +2166,7 @@ def test_extra_gallery_evaluate_digital_and_summary(tmp_path, monkeypatch):
     monkeypatch.setattr(faces, "EyeLandmarks", FakeEyes)
     monkeypatch.setattr(faces, "build_gallery", fake_build_gallery)
     monkeypatch.setattr(faces, "enhance", lambda crop: (crop, {"applied": False}))
-    monkeypatch.setattr(fr_mod, "FaceRecognizer", FakeRecognizer)
+    monkeypatch.setattr(fr_mod, "LegacyRecognizer", FakeRecognizer)
     monkeypatch.setattr(eval_mod, "new_run", lambda name, args: eval_out)
 
     monkeypatch.setattr(

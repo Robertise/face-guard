@@ -1,7 +1,7 @@
-"""tests/innovation/test_metrics.py – EER, AUC and FAR/FRR on known score sets."""
+"""tests/redteam/test_metrics.py – EER, AUC and FAR/FRR on known score sets."""
 import numpy as np
 
-from innovation.eval.metrics import auc, eer, rates_at
+from faceguard.redteam.eval.metrics import auc, eer, rates_at
 
 
 def test_perfect_separation():

@@ -1,5 +1,5 @@
 """
-tests/innovation/test_signatures.py - Unit tests for defensive signatures S1/S2/S3.
+tests/redteam/test_signatures.py - Unit tests for defensive signatures S1/S2/S3.
 
 Tests:
 1. 8 horizontal stripes occlusion covers the exact 14 px regions across 112x112 crop.
@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from innovation.attacks.adv_glasses.signatures import (
+from faceguard.redteam.analysis.signatures import (
     bootstrap_auc_ci,
     build_session_streams,
     compute_operating_points,
@@ -27,7 +27,7 @@ from innovation.attacks.adv_glasses.signatures import (
     merge_galleries,
     occlude_stripes,
 )
-from innovation.eval.metrics import auc
+from faceguard.redteam.eval.metrics import auc
 
 
 def test_occlude_stripes_covers_correct_regions():
@@ -495,12 +495,12 @@ def test_split_leakage_prevention(tmp_path):
     """Verify that extra attack session filtering excludes sessions present in train/dev."""
     split_file = tmp_path / "split.json"
     split_file.write_text(json.dumps({
-        "train": ["data/innovation/frames/owner/s1_day1/001.jpg", "data/innovation/frames/owner/s2_day2/002.jpg"],
-        "dev": ["data/innovation/frames/owner/s2_day2/003.jpg"],
+        "train": ["data/redteam/frames/owner/s1_day1/001.jpg", "data/redteam/frames/owner/s2_day2/002.jpg"],
+        "dev": ["data/redteam/frames/owner/s2_day2/003.jpg"],
         "eval": [
-            "data/innovation/frames/owner/s2_day2/004.jpg",
-            "data/innovation/frames/owner/s5_vary/005.jpg",
-            "data/innovation/frames/owner/s6_vary/006.jpg",
+            "data/redteam/frames/owner/s2_day2/004.jpg",
+            "data/redteam/frames/owner/s5_vary/005.jpg",
+            "data/redteam/frames/owner/s6_vary/006.jpg",
         ],
     }), encoding="utf-8")
 

@@ -6,40 +6,36 @@ from __future__ import annotations
 import csv
 import json
 from pathlib import Path
-from typing import Any
 
 import cv2
 import numpy as np
 import pytest
 import torch
 
-from backend.face_recognizer import FaceRecognizer
-from innovation.eval.runs import write_json
-from innovation.attacks.adv_glasses import faces, glasses
-from innovation.defense.band import band_in_crop, load_band_template
-from innovation.defense.eval_certified import (
+from faceguard.redteam.attack import glasses
+from faceguard.redteam.defense.band import band_in_crop, load_band_template
+from faceguard.redteam.defense.eval_certified import (
     compute_sets_summary,
     parse_sets_spec,
     transform_branch_crop,
 )
-from innovation.defense.maskset import (
+from faceguard.redteam.defense.maskset import (
     BROW_TOP,
-    CANVAS_EYES,
     CANVAS_H,
     CANVAS_OFF,
     CANVAS_W,
     DELTA,
-    EYE_ZONE_RECTS,
     FACE_OVAL,
     L_TOP_LANDMARK,
     MASK_NAMES,
     build_maskset,
     mask_in_crop,
     mask_in_window,
-    similarity_canvas,
 )
-from innovation.defense.purifier import PurifierUNet
-from innovation.defense.train_inpainter import LFWMultiMaskDataset
+from faceguard.redteam.defense.purifier import PurifierUNet
+from faceguard.redteam.defense.train_inpainter import LFWMultiMaskDataset
+from faceguard.redteam.eval.runs import write_json
+from faceguard.redteam.target import faces
 
 
 def test_mask_in_window_matches_band_in_crop():
@@ -305,8 +301,9 @@ def test_consensus_and_certification_logic_hand_calculated():
 
 def test_select_priority_order_on_mock_runs(tmp_path):
     """Test priority order in select logic under 4 scenarios."""
-    from innovation.defense.eval_certified import cmd_summarize
     from types import SimpleNamespace
+
+    from faceguard.redteam.defense.eval_certified import cmd_summarize
 
     # Helper to create mock run
     def make_mock_run(run_dir: Path, set_gars: dict[str, float], none_gar: float):
@@ -415,8 +412,9 @@ def test_dataset_train_aug_and_shift(tmp_path):
 
 def test_eval_certified_run_smoke_fixture(tmp_path):
     """eval_certified run smoke test on minimal synthetic fixture with --output-dir in tmp_path."""
-    from innovation.defense.eval_certified import cmd_run
     from types import SimpleNamespace
+
+    from faceguard.redteam.defense.eval_certified import cmd_run
 
     # Create dummy maskset
     maskset_dir = tmp_path / "maskset"
@@ -518,8 +516,9 @@ def test_maskset_eye_zone_check_and_landmark_195(tmp_path):
 
 def test_eval_certified_lfwval_smoke_fixture(tmp_path):
     """eval_certified lfwval smoke test on minimal synthetic fixture with --output-dir in tmp_path."""
-    from innovation.defense.eval_certified import cmd_lfwval
     from types import SimpleNamespace
+
+    from faceguard.redteam.defense.eval_certified import cmd_lfwval
 
     # Create dummy maskset
     maskset_dir = tmp_path / "maskset"

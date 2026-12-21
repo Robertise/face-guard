@@ -1,5 +1,5 @@
 """
-tests/innovation/test_purifier.py - Unit tests for `innovation/defense/` (plan_purifier.md).
+tests/redteam/test_purifier.py - Unit tests for `faceguard.redteam.defense` (plan_purifier.md).
 
 Tests:
 1. `band_in_crop` on synthetic frame: mask covers 100% of painted H09 PhotoFrame fill-lens pixels.
@@ -19,23 +19,23 @@ import numpy as np
 import pytest
 import torch
 
-from innovation.attacks.adv_glasses import faces, glasses, printability
-from innovation.attacks.adv_glasses.evaluate import paint
-from innovation.defense.band import band_in_crop, build_band_template
-from innovation.defense.eval_purifier import parse_attack_spec, run_eval_purifier
-from innovation.defense.prepare import (
+from faceguard.redteam.attack import glasses, printability
+from faceguard.redteam.attack.evaluate import paint
+from faceguard.redteam.defense.band import band_in_crop, build_band_template
+from faceguard.redteam.defense.eval_purifier import parse_attack_spec, run_eval_purifier
+from faceguard.redteam.defense.prepare import (
     prepare_lfw_dataset,
     resolve_gallery_lfw_names,
     split_lfw_identities,
 )
-from innovation.defense.purifier import (
+from faceguard.redteam.defense.purifier import (
     PurifierUNet,
     apply_gray,
     apply_purifier,
     count_parameters,
-    purifier_loss,
 )
-from innovation.defense.train_purifier import train_purifier
+from faceguard.redteam.defense.train_purifier import train_purifier
+from faceguard.redteam.target import faces
 
 
 def test_band_in_crop_covers_h09_photoframe_paint(tmp_path):
@@ -49,8 +49,8 @@ def test_band_in_crop_covers_h09_photoframe_paint(tmp_path):
 
     # H09 fill-lens PhotoFrame (grow_px=8, clearance_mm=9)
     h09_shape = glasses.PhotoFrame(
-        mask_path="data/innovation/frame/owner_frame_mask.png",
-        lens_path="data/innovation/frame/owner_frame_lens.png",
+        mask_path="data/redteam/frame/owner_frame_mask.png",
+        lens_path="data/redteam/frame/owner_frame_lens.png",
         grow_px=8.0,
         clearance_mm=9.0,
         ipd_mm=63.0,
@@ -235,8 +235,8 @@ def test_prepare_excludes_gallery_and_splits_disjoint_identities(tmp_path):
 
 def test_train_and_eval_purifier_on_small_fixture(tmp_path, monkeypatch):
     """Verify `train_purifier` and `eval_purifier` execute end-to-end on a small synthetic fixture."""
-    import backend.face_recognizer as fr_mod
-    from innovation.defense import eval_purifier as eval_pur_mod
+    import faceguard.redteam.target.legacy as fr_mod
+    from faceguard.redteam.defense import eval_purifier as eval_pur_mod
 
     # 1. Create tiny shard dataset and run 1 epoch of train_purifier
     data_dir = tmp_path / "lfw_crops"
@@ -340,8 +340,8 @@ def test_train_and_eval_purifier_on_small_fixture(tmp_path, monkeypatch):
     monkeypatch.setattr(faces, "FaceDetector", FakeDetector)
     monkeypatch.setattr(faces, "EyeLandmarks", FakeEyes)
     monkeypatch.setattr(faces, "enhance", lambda crop: (crop, {"applied": False}))
-    monkeypatch.setattr(eval_pur_mod, "FaceRecognizer", FakeRecognizer)
-    monkeypatch.setattr(fr_mod, "FaceRecognizer", FakeRecognizer)
+    monkeypatch.setattr(eval_pur_mod, "LegacyRecognizer", FakeRecognizer)
+    monkeypatch.setattr(fr_mod, "LegacyRecognizer", FakeRecognizer)
 
     band_tmpl = np.zeros((glasses.TEMPLATE_H, glasses.TEMPLATE_W), dtype=np.float32)
     band_tmpl[40:110, 40:360] = 1.0
@@ -401,8 +401,8 @@ def test_eval_purifier_fail_closed_when_no_band_and_missing_p01(tmp_path, monkey
     (`success = 0`, `match_id = ""`, `top1_after_id = ""`, `top1_drop = ""`, `rejected_no_band = 1`),
     unchanged in `none`, treated as `+inf` in consistency detector, and missing `p01_s2` gives `purifier_pass = null`.
     """
-    import backend.face_recognizer as fr_mod
-    from innovation.defense import eval_purifier as eval_pur_mod
+    import faceguard.redteam.target.legacy as fr_mod
+    from faceguard.redteam.defense import eval_purifier as eval_pur_mod
 
     owner_s6 = tmp_path / "owner_s6"
     owner_s6.mkdir()
@@ -460,8 +460,8 @@ def test_eval_purifier_fail_closed_when_no_band_and_missing_p01(tmp_path, monkey
     monkeypatch.setattr(faces, "FaceDetector", FakeDetector)
     monkeypatch.setattr(faces, "EyeLandmarks", FakeEyes)
     monkeypatch.setattr(faces, "enhance", lambda crop: (crop, {"applied": False}))
-    monkeypatch.setattr(eval_pur_mod, "FaceRecognizer", FakeRecognizer)
-    monkeypatch.setattr(fr_mod, "FaceRecognizer", FakeRecognizer)
+    monkeypatch.setattr(eval_pur_mod, "LegacyRecognizer", FakeRecognizer)
+    monkeypatch.setattr(fr_mod, "LegacyRecognizer", FakeRecognizer)
 
     band_tmpl = np.zeros((glasses.TEMPLATE_H, glasses.TEMPLATE_W), dtype=np.float32)
     band_tmpl[40:110, 40:360] = 1.0

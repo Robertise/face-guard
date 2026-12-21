@@ -1,5 +1,5 @@
 """
-tests/innovation/test_adaptive.py - Unit tests for adaptive attack against the purifier (plan_adaptive.md).
+tests/redteam/test_adaptive.py - Unit tests for adaptive attack against the purifier (plan_adaptive.md).
 
 Tests:
 1. `render_padded` with P = 0 and mask 400x150 matches `glasses.render` bit-for-bit.
@@ -15,12 +15,11 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-import pytest
 import torch
 import torch.nn.functional as F
 
-from innovation.attacks.adv_glasses import faces, glasses, pipeline
-from innovation.defense.adaptive import (
+from faceguard.redteam.attack import glasses
+from faceguard.redteam.defense.adaptive import (
     H_PRIME,
     PAD_PX,
     W_PRIME,
@@ -30,10 +29,10 @@ from innovation.defense.adaptive import (
     render_padded,
     run_eval_adaptive,
     similarity_padded,
-    upsample_logits_padded,
 )
-from innovation.defense.purifier import PurifierUNet, apply_purifier
-from innovation.eval.runs import write_json
+from faceguard.redteam.defense.purifier import PurifierUNet
+from faceguard.redteam.eval.runs import write_json
+from faceguard.redteam.target import faces
 
 
 def test_render_padded_matches_glasses_render_when_pad_zero():
@@ -145,11 +144,11 @@ def test_adaptive_eval_fixture_end_to_end(tmp_path: Path, monkeypatch):
                 v[1] = 1.0
             return v
 
-    from innovation.defense import adaptive as adaptive_mod
+    from faceguard.redteam.defense import adaptive as adaptive_mod
     monkeypatch.setattr(faces, "FaceDetector", FakeDetector)
     monkeypatch.setattr(faces, "EyeLandmarks", FakeEyes)
     monkeypatch.setattr(faces, "enhance", lambda crop: (crop, {"applied": False}))
-    monkeypatch.setattr(adaptive_mod, "FaceRecognizer", FakeRecognizer)
+    monkeypatch.setattr(adaptive_mod, "LegacyRecognizer", FakeRecognizer)
 
     # 1. Create synthetic band template (150 x 400)
     band_tmpl = np.zeros((150, 400), dtype=np.uint8)
@@ -273,7 +272,8 @@ def test_adaptive_optimize_purifier_branch_gallery(tmp_path: Path, monkeypatch):
     """Test A (plan_adaptive §7): cmd_optimize builds purifier-mode gallery, saves attack.json with
     'purifier_branch_gallery': 'purifier' and 'gallery_pur_report' containing victim, in tmp_path."""
     import argparse
-    from innovation.defense import adaptive as adaptive_mod
+
+    from faceguard.redteam.defense import adaptive as adaptive_mod
 
     class FakeDetector:
         def detect(self, img):
@@ -302,7 +302,7 @@ def test_adaptive_optimize_purifier_branch_gallery(tmp_path: Path, monkeypatch):
     monkeypatch.setattr(faces, "FaceDetector", FakeDetector)
     monkeypatch.setattr(faces, "EyeLandmarks", FakeEyes)
     monkeypatch.setattr(faces, "enhance", lambda crop: (crop, {"applied": False}))
-    monkeypatch.setattr(adaptive_mod, "FaceRecognizer", FakeRecognizer)
+    monkeypatch.setattr(adaptive_mod, "LegacyRecognizer", FakeRecognizer)
 
     # 1. Band template
     band_tmpl = np.zeros((150, 400), dtype=np.uint8)
@@ -344,7 +344,7 @@ def test_adaptive_optimize_purifier_branch_gallery(tmp_path: Path, monkeypatch):
         purifier_ckpt_path,
     )
 
-    # 5. Output directory inside tmp_path (NOT in results/innovation/)
+    # 5. Output directory inside tmp_path (NOT in results/redteam/)
     opt_run_dir = tmp_path / "adaptive_opt_run"
     opt_run_dir.mkdir(parents=True, exist_ok=True)
     monkeypatch.setattr(adaptive_mod, "new_run", lambda *a, **kw: opt_run_dir)
@@ -391,8 +391,8 @@ def test_adaptive_optimize_purifier_branch_gallery(tmp_path: Path, monkeypatch):
 def test_adaptive_optimize_gallery_purifier_matches_eval(tmp_path: Path):
     """Test B (plan_adaptive §7): Target embedding in E_pur matches build_gallery_for_mode(mode='purifier')
     identically (atol 1e-5) and differs from clean gallery embedding."""
-    from innovation.defense import adaptive as adaptive_mod
-    from innovation.defense.eval_purifier import build_gallery_for_mode
+    from faceguard.redteam.defense import adaptive as adaptive_mod
+    from faceguard.redteam.defense.eval_purifier import build_gallery_for_mode
 
     class FakeDetector:
         def detect(self, img):
