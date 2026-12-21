@@ -25,6 +25,11 @@ app.add_typer(eval_app, name="eval")
 train_app = typer.Typer(help="Prepare data and train recognition models.", no_args_is_help=True)
 app.add_typer(train_app, name="train")
 
+
+from faceguard.redteam.cli import redteam_app  # noqa: E402 - light module: heavy imports are lazy
+
+app.add_typer(redteam_app, name="redteam")
+
 DEFAULT_CONFIG = Path("configs/pipeline.yaml")
 
 
@@ -754,3 +759,30 @@ def bench_cmd(
 
 if __name__ == "__main__":
     app()
+
+
+@app.command("capture")
+def capture_cmd(
+    person: Annotated[str, typer.Option(help="Who is on camera (letters, digits, - _).")],
+    session: Annotated[str, typer.Option(help="Name of this recording, for example s1_day1.")],
+    out: Annotated[
+        Path, typer.Option(help="Folder for the sessions.")
+    ] = Path("data/redteam/frames"),
+    frames: Annotated[int, typer.Option(min=1, help="How many frames to record.")] = 75,
+    fps: Annotated[float, typer.Option(min=0.1, max=30, help="Frames per second.")] = 5.0,
+    camera: Annotated[int, typer.Option(min=0, help="Camera index.")] = 0,
+) -> None:
+    """Record webcam frames for the red-team experiments (640x480 JPEG, with timing)."""
+    try:
+        from faceguard.redteam import capture as cap
+    except ImportError as exc:
+        _warn(f"error: {exc}\ninstall the runtime with `pip install -e .[runtime]`")
+        raise typer.Exit(code=1) from exc
+    try:
+        cap.check_names(person, session)
+        typer.echo(f"recording {frames} frames at {fps:g} fps; look at the camera")
+        folder = cap.save_frames(cap.camera_frames(frames, fps, camera), out, person, session)
+    except cap.CaptureError as exc:
+        _warn(f"error: {exc}")
+        raise typer.Exit(code=2) from exc
+    typer.echo(f"saved {frames} frames to {folder}")

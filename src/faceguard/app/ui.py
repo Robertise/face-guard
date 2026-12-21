@@ -1,4 +1,4 @@
-"""The web interface (Gradio), five tabs on top of :class:`~faceguard.app.service.FaceGuardService`.
+"""The web interface (Gradio), six tabs on top of :class:`~faceguard.app.service.FaceGuardService`.
 
 * **Recognize**  live camera with a box and a name, or a single photo;
 * **Enroll**     guided enrolment: five head poses, captured automatically when the pose is right;
@@ -6,6 +6,8 @@
   model, and the log;
 * **Inspector**  what every pipeline stage saw and how long it took, for one photo or the last
   camera frame;
+* **Red team**   live attack-and-defense demo against the coursework recogniser (needs the
+  ``redteam`` extra and data);
 * **Benchmarks** the saved evaluation tables, and what they do not show.
 
 Every handler is a small function that calls the service and one of the helpers in ``render``,
@@ -23,6 +25,13 @@ from faceguard.app.service import FaceGuardService, FrameReport, ServiceError
 from faceguard.pose import instruction_for
 from faceguard.store import StoreError
 
+
+def _default_redteam_engine():
+    from faceguard.redteam.demo.live import LiveEngine
+
+    return LiveEngine(device="cpu")
+
+
 TITLE = "FaceGuard"
 INTRO = (
     "Face recognition with a liveness check, built from scratch. Everything runs on this "
@@ -39,7 +48,7 @@ def _picture(image: np.ndarray, report: FrameReport) -> np.ndarray:
     return annotate(image[:, :, :3], report.box, report.status, report.label)
 
 
-def build_ui(service: FaceGuardService):
+def build_ui(service: FaceGuardService, redteam_engine=None):
     """Create the Blocks app. ``gradio`` is imported here so other modules do not need it."""
     import gradio as gr
 
@@ -267,6 +276,11 @@ def build_ui(service: FaceGuardService):
                 imd = gr.Markdown()
                 ibtn.click(inspect_photo, [ipic], [itable, icrop, imd], api_name="inspect_photo")
                 ilast.click(inspect_last, None, [itable, icrop, imd], api_name="inspect_last")
+
+            with gr.Tab("Red team"):
+                from faceguard.app.redteam_tab import build_redteam_tab
+
+                build_redteam_tab(gr, redteam_engine or _default_redteam_engine)
 
             with gr.Tab("Benchmarks") as bench_tab:
                 bench_md = gr.Markdown(render.benchmark_markdown())

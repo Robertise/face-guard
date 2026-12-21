@@ -37,10 +37,24 @@ target-version = "py312"
 src = ["src", "tests"]
 # The legacy folders are retired phase by phase and are not linted.
 extend-exclude = [
-    "backend", "emotion", "extreme_cond_enhancer", "frontend", "innovation", "liveness", "utils",
-    "tests/innovation", "tests/liveness", "tests/extreme_cond_enhancer", "tests/test_backend_env.py",
-    "results", "docs", "data", "scripts/train/vast_training.ipynb",
+    "emotion", "utils", "results", "docs", "data", "scripts/train/vast_training.ipynb",
 ]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+# The red-team study was moved from the coursework folder `innovation/` with its logic unchanged, so
+# its recorded results stay reproducible. Bugs (undefined names, unused imports) are fixed; these
+# style rules are not enforced on it, because rewrapping 15k lines would hide the move in git.
+"src/faceguard/redteam/{analysis,attack,defense,demo,eval,tools}/*.py" = [
+    "E402", "E501", "E702", "E731", "E741", "B006", "B007", "B904", "B905", "F841",
+    "SIM102", "SIM105", "SIM108", "SIM115", "UP045",
+]
+"src/faceguard/redteam/target/faces.py" = ["E501", "E731", "UP045"]
+"src/faceguard/redteam/cli.py" = ["E501"]
+"src/faceguard/app/redteam_tab.py" = ["E501"]
+"tests/redteam/*.py" = [
+    "E402", "E501", "E702", "E731", "E741", "B006", "B007", "B017", "B904", "B905", "F841",
+    "SIM102", "SIM105", "SIM108", "SIM115", "SIM117", "UP045",
+]

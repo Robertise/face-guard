@@ -253,14 +253,11 @@ def measure_latency(embedder: Embedder, runs: int = 30, warmup: int = 5) -> dict
 
 def legacy_embedder() -> Embedder:
     """The old project's recognizer (method3) as an embedder, if the legacy code is importable."""
-    import sys
-
-    sys.path.insert(0, str(Path.cwd()))
     try:
-        from backend.face_recognizer import FaceRecognizer  # type: ignore[import-not-found]
+        from faceguard.redteam.target.legacy import LegacyRecognizer
     except ImportError as exc:
-        raise EvalError(f"the legacy recognizer needs the old environment: {exc}") from exc
-    recognizer = FaceRecognizer()
+        raise EvalError(f"the legacy recognizer needs torch and the red-team extra: {exc}") from exc
+    recognizer = LegacyRecognizer()
 
     def embed(batch_rgb: np.ndarray) -> np.ndarray:
         out = [
