@@ -1,3 +1,0 @@
-# Innovation extension (install on top of requirements.txt).
-# Pins checked against torch 2.2.2 / numpy 1.26.4: see docs/innovation/verification_log.md.
-timm==1.0.11               # ViT-B/16 backbone of method5 (L1 transfer study); uses torchvision 0.17.2 from requirements.txt

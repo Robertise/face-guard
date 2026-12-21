@@ -80,10 +80,10 @@ CLAUDE.md
 .hallmark/
 
 # L1 adversarial textures and print sheets stay local (plan_L1.md §9)
-results/innovation/*advglasses*/texture*
-results/innovation/*advglasses*/print_*
-results/innovation/*advglasses*/mask.png
-results/innovation/_cache/
+results/redteam/*advglasses*/texture*
+results/redteam/*advglasses*/print_*
+results/redteam/*advglasses*/mask.png
+results/redteam/_cache/
 
 # packaging and run logs
 *.tgz
@@ -97,3 +97,24 @@ frontend/public/mediapipe/
 # Downloaded model files (see `faceguard setup`). Anchored to the repo root, because
 # src/faceguard/models/ is a real package.
 /models/
+
+# Red-team run folders: only the runs docs/redteam/EXPERIMENTS.md cites are tracked.
+/results/redteam/20*
+!/results/redteam/20261106_130834_ladder
+!/results/redteam/20261106_132526_advglasses_impersonate
+!/results/redteam/20261106_210957_signatures
+!/results/redteam/20261107_210423_ladder
+!/results/redteam/20261107_214538_advglasses_impersonate
+!/results/redteam/20261109_212933_advglasses_eval_physical
+!/results/redteam/20261110_212841_signatures
+!/results/redteam/20261112_004047_purifier_train
+!/results/redteam/20261112_103208_purifier_eval
+!/results/redteam/20261113_075000_adaptive_optimize
+!/results/redteam/20261115_144634_inpainter_train
+!/results/redteam/20261117_123128_student_train
+!/results/redteam/20261118_135729_student_train
+!/results/redteam/20261119_064729_certified_eval
+!/results/redteam/20261120_222915_advglasses_impersonate
+!/results/redteam/20261122_104047_demo_render
+!/results/redteam/20261128_194831_advglasses_impersonate
+!/results/redteam/20261128_200825_adaptive_optimize
