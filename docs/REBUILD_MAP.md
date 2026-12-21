@@ -61,3 +61,7 @@ Names that change with it:
 1. New code lives only under `src/faceguard/` and is linted and tested in CI. Legacy folders are excluded from lint and from CI until they are moved or deleted.
 2. Nothing new is added to a legacy folder.
 3. Every phase ends with a list of exact `git rm` commands for the files it replaced.
+
+## Phase 6 status (done)
+
+`innovation/` is now `src/faceguard/redteam/` (see `docs/redteam/EXPERIMENTS.md` section 12 for the parity checks). Deleted in this phase: `backend/`, `frontend/`, `liveness/`, `extreme_cond_enhancer/`, `scripts/parity/`, `.env.example`, and their tests. `faceguard eval recognition --legacy` now uses `faceguard.redteam.target.legacy.LegacyRecognizer`. `data/innovation` and `results/innovation` were renamed to `data/redteam` and `results/redteam`; only the runs cited by the write-up stay tracked. Still waiting for later phases: `emotion/` (after retraining), `requirements*.txt` and `README.md` (Phase 7).

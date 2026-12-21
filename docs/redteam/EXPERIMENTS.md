@@ -1,8 +1,8 @@
-# Individual innovation: adversarial eyeglasses against the attendance system, and a certified defense
+# Red team: adversarial eyeglasses against the attendance system, and a certified defense
 
-This file is the experiment record of the individual innovation. It states, for every stage, the question, the decision rule fixed **before** the numbers existed, the result, and what we concluded. Every number names the run folder in `results/innovation/` that produced it; each run's exact command line is stored in its `meta.json`.
+This file is the experiment record of the red-team study. It states, for every stage, the question, the decision rule fixed **before** the numbers existed, the result, and what we concluded. Every number names the run folder in `results/redteam/` that produced it; each run's exact command line is stored in its `meta.json`.
 
-Code: `innovation/`. How to run each stage: `innovation/README.md`.
+Code: `src/faceguard/redteam/` (called `innovation/` when these runs were made). How to run each stage: [REPRODUCE.md](REPRODUCE.md). Section 12 says what the move changed.
 
 ## Contents
 1. Threat model and setup
@@ -15,6 +15,8 @@ Code: `innovation/`. How to run each stage: `innovation/README.md`.
 8. Summary table
 9. Limitations
 10. Directions considered and rejected
+11. Run index
+12. The move into FaceGuard and how it was checked
 
 ---
 
@@ -24,7 +26,7 @@ Code: `innovation/`. How to run each stage: `innovation/README.md`.
 
 **Attacker.** The author (`owner`) wears eyeglasses whose frame carries an optimized pattern, and tries to be recognized as a specific enrolled victim (impersonation). White-box: the attacker knows `method3`. The pattern is optimized with expectation over transformation (EOT: pose, scale, brightness, blur, small shifts) on webcam frames of the attacker.
 
-**Gallery.** 53 identities with 5 photos each, built from LFW by `innovation/tools/build_gallery.py`: the victim (`LFW_victim`, chosen at the median of owner-to-candidate similarity so it is neither easy nor hard), 2 extra victims, and 50 distractors (a simulated class). LFW identities whose names appear among the 4 000 VGGFace2 training identities of `method3` were excluded, plus ArcFace member-inference filtering (`data/innovation/gallery/_build_report.json`). The owner and a second real person (`p01`) are enrolled too (`p01` in `gallery_people`).
+**Gallery.** 53 identities with 5 photos each, built from LFW by `faceguard.redteam.tools.build_gallery`: the victim (`LFW_victim`, chosen at the median of owner-to-candidate similarity so it is neither easy nor hard), 2 extra victims, and 50 distractors (a simulated class). LFW identities whose names appear among the 4 000 VGGFace2 training identities of `method3` were excluded, plus ArcFace member-inference filtering (`data/redteam/gallery/_build_report.json`). The owner and a second real person (`p01`) are enrolled too (`p01` in `gallery_people`).
 
 **Sessions (webcam, 75 frames each).** Owner: `s1_day1`, `s2_day2` (attack optimization and dev), `s3_vary`–`s5_vary` (varied distance/pose; dev for the defense), `s6_vary` (held-out evaluation for every attack and defense). `p01`: `s1` (no glasses; not recognized even clean, so unused), `s2` (held-out genuine set for the defense).
 
@@ -45,14 +47,14 @@ A configuration passes if its success on the held-out session is at least 80%, w
 - Finding: R2b's frame closes almost the whole eye area (lens shrinks to a 2 px slit). It is not wearable glasses, so the work moved to the owner's real frame.
 
 ### 2.3 Real frame (H-ladder)
-- Mask from a photo of the owner's real square frame (`innovation/tools/frame_mask_from_photo.py`, `data/innovation/frame/`), scaled by IPD 63 mm. The pattern covers rim and lens and leaves a clear disc around each pupil of diameter 16/13/11/9 mm (H16/H13/H11/H09).
+- Mask from a photo of the owner's real square frame (`faceguard.redteam.tools.frame_mask`, `data/redteam/frame/`), scaled by IPD 63 mm. The pattern covers rim and lens and leaves a clear disc around each pupil of diameter 16/13/11/9 mm (H16/H13/H11/H09).
 - Dev (`20261107_210423_ladder`, rerun after an earlier run was voided for a train/held-out split leak): no configuration reached 80%; by rule the highest (H09, 60%) was chosen.
 - Held-out `s6`, each scored once (`20261108_2151*`–`2156*`): H16 20.0%, H13 24.0%, H11 69.3%, **H09 65/75 = 86.7%** (gate passed, controls 0).
 - Seeds (rule: seed 0 is the result, seeds 1–2 are description only): seed 1 69.3%, seed 2 80.0%. **H09 succeeds on 69–87% of held-out frames depending on the seed.**
 - Transfer to the team's other recognizers is weak: method1 0%, method2 6.7%, method4 0%, ViT (method5) 0%. The attack is specific to the white-box model.
 
 ### 2.4 Physical attempt (one time-boxed try, pre-registered)
-- Colour chart printed and photographed through the webcam (`data/innovation/chart/`): printable colours only span about 0.06–0.69 of each channel.
+- Colour chart printed and photographed through the webcam (`data/redteam/chart/`): printable colours only span about 0.06–0.69 of each channel.
 - H09 re-optimized under the measured colour map (`20261109_094721`): **10.7%** on `s6` digitally.
 - Printed glasses, recorded live (`20261109_212933_advglasses_eval_physical`): **4/75 = 5.3%**, controls 0. Gate failed; printing was closed by the rule.
 - Chain for the report: **87% (digital, perfect colour) → 11% (printable colours) → 5% (physical)**. The bottleneck is the printable colour range, not liveness or geometry. All later defense work uses digital attacks.
@@ -65,7 +67,7 @@ A configuration passes if its success on the held-out session is at least 80%, w
 - **Reading:** the attack carries over to a second person, room and camera at a similar level to H09 (69–87%), and the attack frames still serve as positives for the defenses.
 
 **Defenses on the p01 attack (rule fixed before running, 2026-11-21).**
-- **Measurement:** `innovation/demo/render.py` on `p01_attack/a3_vary` with the p01 attack, `--true-id p01`, liveness on. The renderer reuses the evaluation functions; it was checked frame by frame against `20261119_064729` (none, certified) and `20261113_175051` (purifier).
+- **Measurement:** `faceguard.redteam.demo.render` on `p01_attack/a3_vary` with the p01 attack, `--true-id p01`, liveness on. The renderer reuses the evaluation functions; it was checked frame by frame against `20261119_064729` (none, certified) and `20261113_175051` (purifier).
 - **Certified {G16, F}:** must accept 0 frames as the owner. Any such frame would be an implementation bug, because the pattern lies inside the band.
 - **Purifier:** at most 10% accepted as the owner, the same threshold as purifier rule (1).
 - **Also reported:** the no-defense rate, and how often each defense still accepts p01 as p01.
@@ -116,7 +118,7 @@ Passes on all 3 seeds. Honest reading: most of the blocking comes from erasing t
 ## 5. Adaptive attack against the purifier
 **Question.** What does an attacker who knows the whole pipeline have to wear to get through?
 
-**Setup.** The pattern goes on a ring of width r outside the band, r ∈ {8, 16, 32, 48} px template (2.8 / 5.6 / 11 / 17 mm), optimized jointly through the no-defense and purifier branches (`innovation/defense/adaptive.py`). Score `success_full` = accepted as victim through the purifier, with liveness, and not flagged by the consistency detector.
+**Setup.** The pattern goes on a ring of width r outside the band, r ∈ {8, 16, 32, 48} px template (2.8 / 5.6 / 11 / 17 mm), optimized jointly through the no-defense and purifier branches (`faceguard.redteam.defense.adaptive`). Score `success_full` = accepted as victim through the purifier, with liveness, and not flagged by the consistency detector.
 
 **Rule.** (a) The defense holds within the "glasses" threat model if `success_full` ≤ 20% at both r = 8 and r = 16. (b) The attacker's cost is the smallest r with `success_full` ≥ 50%. A validity check on the measurement must pass before reading a ring. A first set of runs (12/11) had a gallery measurement bug and was voided before reading.
 
@@ -170,7 +172,7 @@ Related work: first round of PatchCleanser (USENIX Security 2022), Minority Repo
 
 ### 6.5 v3: symmetric student + more data (passed dev)
 - **C7:** the v2 student used symmetrically, with the gallery masked and encoded by the same student. No new training.
-- **C8:** a new student (`20261118_135729`, initialized from v2), trained on LFW train plus the VGGFace2 test split. That is 472 identities and 28 281 face crops, sharing no identity with `method3`'s training set, LFW val or the gallery (`innovation/defense/prepare_faces.py`). Loss: distillation plus a supervised symmetric contrastive term (two different photos of the same person, same mask, must match). Batches sample identities in proportion to their image count.
+- **C8:** a new student (`20261118_135729`, initialized from v2), trained on LFW train plus the VGGFace2 test split. That is 472 identities and 28 281 face crops, sharing no identity with `method3`'s training set, LFW val or the gallery (`faceguard.redteam.defense.prepare_faces`). Loss: distillation plus a supervised symmetric contrastive term (two different photos of the same person, same mask, must match). Batches sample identities in proportion to their image count.
 - **C9:** C8 plus calibrated thresholds.
 
 Ratio to no defense, fill inpaint, owner dev / LFW val B (runs listed in §11):
@@ -278,3 +280,26 @@ Second attacker (p01 → owner, `p01_attack/a3_vary`): no defense 77.3%, purifie
   - v2 students `20261117_120646`, `20261117_123128`; v2 grid in `20261117_*_certified_*`.
   - v3 student `20261118_135729`; C7 `20261118_140609` / `140846`; C8 `20261118_141211` / `141306`; C9 `20261118_141635` / `141725` / `141819`.
   - **Test `20261119_064729_certified_eval`.**
+
+## 12. The move into FaceGuard and how it was checked
+
+Phase 6 moved the study from `innovation/` into `faceguard.redteam` and replaced the coursework FastAPI/Next.js app with the CLI (`faceguard redteam ...`, `faceguard capture`) and a Gradio "Red team" tab. The attacked system is reached through one interface, `faceguard.redteam.target`; `LegacyTarget` is the coursework `method3` + Run 3 liveness stack, so the numbers above stay valid. The pass rules below were written before any number existed.
+
+**What changed under the code.** MediaPipe removed `mp.solutions` (FaceMesh), so face detection and eye landmarks now use the Tasks API. The Tasks landmarker puts eye centres about 1.8 px (median) and 5.5 px (p95, 225 frames) from the old FaceMesh. Rule L0 (median <= 0.5 px, p95 <= 1.5 px) therefore **failed**, and the planned fallback was used: `data/redteam/eyes_legacy.json` stores the eye centres the old FaceMesh gave for each recorded image (keyed by SHA-1 of the pixels; built once with mediapipe 0.10.21 by `scripts/redteam/legacy_eyes.py`). Frames not in the cache (for example freshly pasted attack frames) use the Tasks landmarker. Other changes: numpy 2, OpenCV 5 (rounding differs in places), torch 2.16 (`weights_only=True` default, handled explicitly).
+
+**Parity results** (new code vs the recorded run, same inputs):
+
+| Rule | Check | Result |
+|---|---|---|
+| P-A | Certified test run, genuine rows (1,950) | match id, liveness identical; similarity max diff 1e-4. Pass |
+| P-D | Certified {G16,F} headline | GAR identical (gray 0.9733 / 0.9467; inpaint 0.96 owner, 0.9733 p01); all 8 attacks 0 success in both. Pass |
+| P-B | Impersonation eval, `owner/s6_vary` | D 65/75, D_EOT 51, baseline 0, controls 0 identical; victim similarity mean 0.5933 vs 0.5932. Pass |
+| P-C | Purifier eval (none / gray / purifier) | H09 65/0/0 and R2b 62/0/0, owner_s6 73/65/68, p01_s2 73/71/72: all identical. Pass |
+
+**Known differences (not hidden).**
+- Certified attack rows (7,800): the matched identity differs on 664 rows. These are pasted-attack frames whose eyes are not in the cache; the headline rates are unchanged.
+- Purifier eval control sets (`owner_control_random`, `owner_control_plain`) differ by a few frames (gray 72 to 73 and 57 to 56; purifier 69 to 73 and 56 to 60), same cause.
+- Transfer methods 1, 2, 4, 5 of the attack evaluation were not re-run: their checkpoints are not on disk.
+- Pre-move runs keep their original `frames.csv`; Windows paths inside them are mapped to the new layout when read.
+
+The transfer check against the new FaceGuard recognizers (R1, R2, P1) is a later task.
