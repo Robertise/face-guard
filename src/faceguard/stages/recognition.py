@@ -27,6 +27,7 @@ from typing import Any
 import numpy as np
 
 from faceguard import assets
+from faceguard.core.crops import face_crop
 from faceguard.core.registry import REGISTRY
 from faceguard.core.stage import StageOutput
 from faceguard.core.types import Context
@@ -93,17 +94,21 @@ class RecognitionStage:
             embedder = OnnxEmbedder(path, threads=threads, name=model)
         self._embed = embedder
 
+    def embed_crop(self, crop_bgr: np.ndarray) -> np.ndarray:
+        """The embedding (unit vector) of one aligned 112 x 112 BGR crop."""
+        rgb = np.ascontiguousarray(crop_bgr[:, :, ::-1])
+        return self._embed(rgb[None])[0]
+
     def run(self, ctx: Context) -> StageOutput:
         front = ctx.results.get("frontend")
         if front is None:
             raise RuntimeError(
                 "the recognition stage needs a `frontend` result: run frontend first"
             )
-        if front.aligned is None:
+        crop = face_crop(ctx)  # the lighting stage's corrected crop when there is one
+        if crop is None:
             return StageOutput(result=None, stop="no_landmarks")
-        rgb = np.ascontiguousarray(front.aligned[:, :, ::-1])  # the front-end gives BGR
-        vector = self._embed(rgb[None])[0]
-        return StageOutput(result=Embedding(vector=vector, model=self.model))
+        return StageOutput(result=Embedding(vector=self.embed_crop(crop), model=self.model))
 
 
 def _how_to_get(model: str) -> str:

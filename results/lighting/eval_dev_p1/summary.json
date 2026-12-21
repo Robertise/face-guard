@@ -1,0 +1,241 @@
+{
+  "pairs": 1000,
+  "images": 1864,
+  "threshold": 0.23199999999999998,
+  "conditions": {
+    "clean": {
+      "gain": 1.0,
+      "gate_triggered": 0.008047210300429184,
+      "methods": {
+        "none": {
+          "accuracy": 0.992,
+          "auc": 0.995584,
+          "mean_same": 0.6691425984781235,
+          "mean_different": 0.005107548957690597
+        },
+        "gamma": {
+          "accuracy": 0.992,
+          "auc": 0.995592,
+          "mean_same": 0.6687799693923444,
+          "mean_different": 0.005011332419700921
+        },
+        "clahe": {
+          "accuracy": 0.992,
+          "auc": 0.995544,
+          "mean_same": 0.6685888083856553,
+          "mean_different": 0.005062771102413535
+        },
+        "gamma_clahe": {
+          "accuracy": 0.992,
+          "auc": 0.995596,
+          "mean_same": 0.6685369596462697,
+          "mean_different": 0.00494093562848866
+        },
+        "zerodce": {
+          "accuracy": 0.992,
+          "auc": 0.995152,
+          "mean_same": 0.6673357987683266,
+          "mean_different": 0.004781574940308928
+        }
+      }
+    },
+    "dark_mild": {
+      "gain": 0.3,
+      "gate_triggered": 0.11587982832618025,
+      "methods": {
+        "none": {
+          "accuracy": 0.991,
+          "auc": 0.991772,
+          "mean_same": 0.5934912083037197,
+          "mean_different": 0.004429827182553708
+        },
+        "gamma": {
+          "accuracy": 0.991,
+          "auc": 0.991476,
+          "mean_same": 0.591413867495954,
+          "mean_different": 0.0042412038585171105
+        },
+        "clahe": {
+          "accuracy": 0.991,
+          "auc": 0.991748,
+          "mean_same": 0.5904584794081748,
+          "mean_different": 0.004507236987352371
+        },
+        "gamma_clahe": {
+          "accuracy": 0.991,
+          "auc": 0.991268,
+          "mean_same": 0.5886477272175252,
+          "mean_different": 0.0041310701416805385
+        },
+        "zerodce": {
+          "accuracy": 0.983,
+          "auc": 0.990396,
+          "mean_same": 0.5669292386434972,
+          "mean_different": 0.003798839501105249
+        }
+      }
+    },
+    "dark_strong": {
+      "gain": 0.12,
+      "gate_triggered": 0.8385193133047211,
+      "methods": {
+        "none": {
+          "accuracy": 0.987,
+          "auc": 0.992136,
+          "mean_same": 0.5343175307307393,
+          "mean_different": 0.00546045131329447
+        },
+        "gamma": {
+          "accuracy": 0.983,
+          "auc": 0.991848,
+          "mean_same": 0.5198034203350544,
+          "mean_different": 0.01049822343327105
+        },
+        "clahe": {
+          "accuracy": 0.983,
+          "auc": 0.993052,
+          "mean_same": 0.515828910348937,
+          "mean_different": 0.010975907721556722
+        },
+        "gamma_clahe": {
+          "accuracy": 0.986,
+          "auc": 0.992412,
+          "mean_same": 0.501419032368809,
+          "mean_different": 0.014435708463657647
+        },
+        "zerodce": {
+          "accuracy": 0.947,
+          "auc": 0.984704,
+          "mean_same": 0.40964371349662543,
+          "mean_different": 0.06754537244327366
+        }
+      }
+    },
+    "dark_extreme": {
+      "gain": 0.05,
+      "gate_triggered": 1.0,
+      "methods": {
+        "none": {
+          "accuracy": 0.976,
+          "auc": 0.992672,
+          "mean_same": 0.4532229538857937,
+          "mean_different": 0.009263256331905723
+        },
+        "gamma": {
+          "accuracy": 0.958,
+          "auc": 0.99024,
+          "mean_same": 0.4209988221861422,
+          "mean_different": 0.027420594259165227
+        },
+        "clahe": {
+          "accuracy": 0.971,
+          "auc": 0.99224,
+          "mean_same": 0.44469382779300215,
+          "mean_different": 0.014521160663105548
+        },
+        "gamma_clahe": {
+          "accuracy": 0.962,
+          "auc": 0.990052,
+          "mean_same": 0.41883814849704504,
+          "mean_different": 0.02782266664225608
+        },
+        "zerodce": {
+          "accuracy": 0.881,
+          "auc": 0.953244,
+          "mean_same": 0.3830830744728446,
+          "mean_different": 0.12969746161811055
+        }
+      }
+    },
+    "bright_mild": {
+      "gain": 3.0,
+      "gate_triggered": 0.6984978540772532,
+      "methods": {
+        "none": {
+          "accuracy": 0.99,
+          "auc": 0.994416,
+          "mean_same": 0.6085666300412268,
+          "mean_different": 0.007902465685736389
+        },
+        "gamma": {
+          "accuracy": 0.99,
+          "auc": 0.9946,
+          "mean_same": 0.5996809866502881,
+          "mean_different": 0.01029918237309903
+        },
+        "clahe": {
+          "accuracy": 0.99,
+          "auc": 0.99458,
+          "mean_same": 0.5896290781944991,
+          "mean_different": 0.010553069032728672
+        },
+        "gamma_clahe": {
+          "accuracy": 0.991,
+          "auc": 0.994756,
+          "mean_same": 0.59303435985744,
+          "mean_different": 0.010152816011570394
+        },
+        "zerodce": {
+          "accuracy": 0.989,
+          "auc": 0.994556,
+          "mean_same": 0.5534725702656433,
+          "mean_different": 0.01281566899549216
+        }
+      }
+    },
+    "bright_strong": {
+      "gain": 8.0,
+      "gate_triggered": 0.9812231759656652,
+      "methods": {
+        "none": {
+          "accuracy": 0.96,
+          "auc": 0.991792,
+          "mean_same": 0.4810013145133853,
+          "mean_different": 0.015831289830617608
+        },
+        "gamma": {
+          "accuracy": 0.967,
+          "auc": 0.992864,
+          "mean_same": 0.4866358716674149,
+          "mean_different": 0.017467974239028992
+        },
+        "clahe": {
+          "accuracy": 0.962,
+          "auc": 0.991792,
+          "mean_same": 0.47529300331324337,
+          "mean_different": 0.015082112679257988
+        },
+        "gamma_clahe": {
+          "accuracy": 0.972,
+          "auc": 0.99184,
+          "mean_same": 0.48767303460091355,
+          "mean_different": 0.01623166370112449
+        },
+        "zerodce": {
+          "accuracy": 0.955,
+          "auc": 0.992256,
+          "mean_same": 0.4513952981568873,
+          "mean_different": 0.01953511915076524
+        }
+      }
+    }
+  },
+  "recognizer": "p1",
+  "choice": {
+    "chosen": "none",
+    "mean_accuracy_on_bad_light": {
+      "none": 0.9808,
+      "gamma": 0.9777999999999999,
+      "clahe": 0.9793999999999998,
+      "gamma_clahe": 0.9804,
+      "zerodce": 0.951
+    },
+    "allowed": [
+      "none",
+      "gamma",
+      "clahe",
+      "gamma_clahe",
+      "zerodce"
+    ]
+  }
+}
