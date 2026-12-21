@@ -19,7 +19,7 @@ dependencies = [
 [project.optional-dependencies]
 # Each extra is installed only when that part of the project is used.
 runtime = ["opencv-python-headless>=4.10", "onnxruntime>=1.20", "mediapipe>=1.4,<2"]
-app = ["faceguard[runtime]", "gradio>=5.0"]
+app = ["faceguard[runtime]", "gradio>=6.0,<7"]
 train = ["faceguard[runtime]", "torch>=2.4", "torchvision>=0.19"]
 export = ["faceguard[train]", "onnx>=1.16"]
 redteam = ["faceguard[train]", "matplotlib>=3.8"]
@@ -39,7 +39,7 @@ src = ["src", "tests"]
 extend-exclude = [
     "backend", "emotion", "extreme_cond_enhancer", "frontend", "innovation", "liveness", "utils",
     "tests/innovation", "tests/liveness", "tests/extreme_cond_enhancer", "tests/test_backend_env.py",
-    "results", "docs", "data",
+    "results", "docs", "data", "scripts/train/vast_training.ipynb",
 ]
 
 [tool.ruff.lint]

@@ -1,17 +1,17 @@
 # The runtime pipeline: stages run top to bottom on every frame.
 # A stage may stop the run early (liveness does when it sees a spoof).
-# Stage types arrive in later phases; check the file with:
-#   faceguard pipeline check configs/pipeline.yaml --allow-missing
+# Check the file with:
+#   faceguard pipeline check configs/pipeline.yaml
+# Matching against the enrolled people is done by the app (it owns the database), not here.
 version: 1
 stages:
-  - name: frontend      # face box, 478 landmarks, 5-point alignment   (Phase 2)
-  - name: liveness      # live person or photo/screen replay           (Phase 2)
-  - name: headpose      # reject extreme angles, guide enrolment       (Phase 4a)
-  - name: lighting      # brighten only when the face is too dark      (Phase 4b)
+  - name: frontend      # face box, 478 landmarks, 5-point alignment
+  - name: liveness      # live person or photo/screen replay
+  - name: headpose      # reject extreme angles, guide enrolment
+  - name: lighting      # measure dark/bright faces (method: none by default, see eval lighting)
     enabled: true
-  - name: emotion       # optional                                     (Phase 4c)
+  - name: emotion       # optional; needs models/emotion.onnx
     enabled: false
-  - name: recognition   # embedding from R1, R2, P1 or P2              (Phase 3)
+  - name: recognition   # embedding from R1, R2, P1 or P2
     params:
       model: r2         # or: fast (r1), accurate (r2), p1, p2
-  - name: match         # cosine search in the enrolled gallery        (Phase 5)

@@ -513,5 +513,244 @@ def eval_recognition_cmd(
     typer.echo(f"\nwrote {out}/summary.json and table.md")
 
 
+@train_app.command("lighting")
+def train_lighting_cmd(
+    data: Annotated[
+        Path,
+        typer.Option(help="A `train prepare` folder, or an .npz file with a `crops` array."),
+    ],
+    out: Annotated[Path, typer.Option(help="Folder for last.pt and history.json.")] = Path(
+        "checkpoints/lighting"
+    ),
+    steps: Annotated[int, typer.Option(min=1, help="Training steps.")] = 6000,
+    batch_size: Annotated[int, typer.Option(min=1)] = 64,
+    max_images: Annotated[
+        int, typer.Option(min=100, help="Use at most this many (random) training crops.")
+    ] = 60000,
+    device: Annotated[
+        str | None, typer.Option(help="cpu or cuda (default: cuda if present).")
+    ] = None,
+    models_dir: Annotated[Path | None, typer.Option("--models-dir")] = None,
+    seed: int = 0,
+) -> None:
+    """Train the exposure-fixing network (no paired images needed) and export lighting.onnx."""
+    try:
+        import numpy as np
+
+        from faceguard.train import data as train_data
+        from faceguard.train.lighting import (
+            LightingTrainConfig,
+            export_lighting_onnx,
+            train_lighting,
+        )
+    except ImportError as exc:
+        _warn(f"error: {exc}\ninstall the training tools with `pip install -e .[export]`")
+        raise typer.Exit(code=1) from exc
+    try:
+        if data.is_file():
+            with np.load(data) as archive:
+                images = archive["crops"][archive["ok"]] if "ok" in archive else archive["crops"]
+        else:
+            images = train_data.FaceArrays(data).images
+        rng = np.random.default_rng(seed)
+        if len(images) > max_images:
+            images = images[np.sort(rng.choice(len(images), size=max_images, replace=False))]
+        images = np.ascontiguousarray(images)
+        cfg = LightingTrainConfig(steps=steps, batch_size=batch_size, seed=seed)
+        checkpoint = train_lighting(images, out, cfg, device=device, log=typer.echo)
+        target = assets.models_dir(models_dir) / "lighting.onnx"
+        export_lighting_onnx(checkpoint, target)
+    except (ValueError, RuntimeError, KeyError, train_data.DataError, FileNotFoundError) as exc:
+        _warn(f"error: {exc}")
+        raise typer.Exit(code=2) from exc
+    typer.echo(f"wrote {target}")
+
+
+@eval_app.command("lighting")
+def eval_lighting_cmd(
+    model: Annotated[
+        str, typer.Option(help="Recognizer to match faces with: r1, r2, p1, p2.")
+    ] = "p1",
+    lfw: Annotated[Path, typer.Option(help="LFW folder with lfw_funneled/ and pairs.txt.")] = Path(
+        "data/public/lfw/lfw_home"
+    ),
+    pairs: Annotated[int, typer.Option(min=20, help="Pairs to score (half same person).")] = 1000,
+    out: Annotated[Path, typer.Option(help="Folder for summary.json and table.md.")] = Path(
+        "results/lighting/eval"
+    ),
+    models_dir: Annotated[Path | None, typer.Option("--models-dir")] = None,
+    threads: Annotated[int, typer.Option(min=1)] = 2,
+) -> None:
+    """Compare ways of fixing dark and bright faces by how well faces still match afterwards."""
+    from faceguard.eval import lighting as light_eval
+    from faceguard.eval import recognition as rec_eval
+    from faceguard.recognition.embedders import OnnxEmbedder
+    from faceguard.stages.lighting import MODEL_FILE, OnnxEnhancer
+    from faceguard.stages.recognition import model_path
+
+    try:
+        path = model_path(model, models_dir)
+        if not path.is_file():
+            raise rec_eval.EvalError(f"{path.name} not found in {path.parent}")
+        data = rec_eval.load_lfw(lfw)
+        aligner, close = rec_eval.default_aligner(models_dir)
+        try:
+            out.mkdir(parents=True, exist_ok=True)
+            crops, ok = rec_eval.compute_crops(
+                data.paths, aligner, cache=out / "lfw_crops.npz", progress=typer.echo
+            )
+        finally:
+            close()
+        methods = light_eval.classical_methods()
+        enhancer_file = assets.models_dir(models_dir) / MODEL_FILE
+        if enhancer_file.is_file():
+            methods["zerodce"] = OnnxEnhancer(enhancer_file, threads=threads)
+        else:
+            _warn(f"{MODEL_FILE} not found: scoring the classical methods only")
+        results = light_eval.evaluate_lighting(
+            OnnxEmbedder(path, threads=threads, name=model),
+            crops,
+            light_eval.select_pairs(data, ok, pairs),
+            methods,
+        )
+    except (rec_eval.EvalError, ValueError, FileNotFoundError) as exc:
+        _warn(f"error: {exc}")
+        raise typer.Exit(code=2) from exc
+    results["recognizer"] = model
+    results["choice"] = light_eval.pick_method(results)
+    (out / "summary.json").write_text(json.dumps(results, indent=2))
+    table = light_eval.format_lighting_table(results)
+    (out / "table.md").write_text(table + "\n")
+    typer.echo("\n" + table)
+    typer.echo(f"\nrule picks: {results['choice']['chosen']}  (wrote {out}/summary.json)")
+
+
+@train_app.command("emotion")
+def train_emotion_cmd(
+    fer: Annotated[Path, typer.Option(help="fer2013.csv (columns emotion, pixels, Usage).")],
+    labels: Annotated[Path, typer.Option(help="fer2013new.csv, the FER+ labels.")],
+    out: Annotated[Path, typer.Option(help="Folder for best.pt and metrics.json.")] = Path(
+        "checkpoints/emotion"
+    ),
+    epochs: Annotated[int, typer.Option(min=1)] = 60,
+    batch_size: Annotated[int, typer.Option(min=1)] = 256,
+    device: Annotated[
+        str | None, typer.Option(help="cpu or cuda (default: cuda if present).")
+    ] = None,
+    models_dir: Annotated[Path | None, typer.Option("--models-dir")] = None,
+    seed: int = 0,
+) -> None:
+    """Train the emotion model on FER2013 with FER+ labels and export emotion.onnx."""
+    try:
+        from faceguard.train.emotion import (
+            EmotionDataError,
+            EmotionTrainConfig,
+            export_emotion_onnx,
+            load_fer_plus,
+            train_emotion,
+        )
+    except ImportError as exc:
+        _warn(f"error: {exc}\ninstall the training tools with `pip install -e .[export]`")
+        raise typer.Exit(code=1) from exc
+    try:
+        splits = load_fer_plus(fer, labels)
+        typer.echo(
+            "faces: " + ", ".join(f"{name} {len(split.labels)}" for name, split in splits.items())
+        )
+        cfg = EmotionTrainConfig(epochs=epochs, batch_size=batch_size, seed=seed)
+        summary = train_emotion(splits, out, cfg, device=device, log=typer.echo)
+        target = assets.models_dir(models_dir) / "emotion.onnx"
+        export_emotion_onnx(out / "best.pt", target)
+    except (EmotionDataError, ValueError, RuntimeError) as exc:
+        _warn(f"error: {exc}")
+        raise typer.Exit(code=2) from exc
+    test = summary["test"]
+    typer.echo(
+        f"validation accuracy {summary['val']['accuracy']:.4f}, "
+        f"test accuracy {test['accuracy']:.4f}, macro-F1 {test['macro_f1']:.4f}"
+    )
+    typer.echo(f"wrote {target}")
+
+
+@app.command("app")
+def app_cmd(
+    config: Annotated[
+        Path | None, typer.Option(help="App settings (default configs/app.yaml).")
+    ] = None,
+    pipeline: Annotated[
+        Path | None, typer.Option(help="Pipeline YAML (default: from the app file).")
+    ] = None,
+    database: Annotated[
+        Path | None, typer.Option(help="SQLite file with the enrolled people.")
+    ] = None,
+    models_dir: Annotated[Path | None, typer.Option("--models-dir")] = None,
+    host: Annotated[
+        str, typer.Option(help="Address to listen on; keep 127.0.0.1 for local use.")
+    ] = "127.0.0.1",
+    port: Annotated[int, typer.Option(min=1, max=65535)] = 7860,
+) -> None:
+    """Start the web app: recognise, enrol, inspect and benchmark in the browser."""
+    import os
+
+    # Gradio reports anonymous usage and checks its version online unless told not to. A face
+    # recognition app should not talk to anyone, so this is off.
+    os.environ.setdefault("GRADIO_ANALYTICS_ENABLED", "False")
+    try:
+        from faceguard.app.config import AppConfigError, load_app_config
+        from faceguard.app.service import FaceGuardService, ServiceError
+        from faceguard.app.ui import build_ui
+    except ImportError as exc:
+        _warn(f"error: {exc}\ninstall the app with `pip install -e .[app]`")
+        raise typer.Exit(code=1) from exc
+    try:
+        service = FaceGuardService.from_config(
+            load_app_config(config),
+            database=database,
+            models_dir=models_dir,
+            pipeline_path=pipeline,
+        )
+    except (AppConfigError, ServiceError) as exc:
+        _warn(f"error: {exc}")
+        raise typer.Exit(code=2) from exc
+    typer.echo(f"model {service.model}, database {service.store.path}")
+    build_ui(service).queue().launch(server_name=host, server_port=port, show_error=True)
+
+
+@app.command("bench")
+def bench_cmd(
+    source: Annotated[Path, typer.Argument(help="A folder of pictures, or a video file.")],
+    config: Annotated[Path, typer.Option(help="Pipeline YAML.")] = DEFAULT_CONFIG,
+    frames: Annotated[int, typer.Option(min=1, help="Use at most this many frames.")] = 200,
+    warmup: Annotated[int, typer.Option(min=0, help="Frames run first and not counted.")] = 5,
+    threads: Annotated[int, typer.Option(min=1, help="CPU threads for every model.")] = 1,
+    models_dir: Annotated[Path | None, typer.Option("--models-dir")] = None,
+    out: Annotated[Path, typer.Option(help="Folder for bench.json and bench.md.")] = Path(
+        "results/bench"
+    ),
+) -> None:
+    """Time the whole pipeline, stage by stage, on your own frames."""
+    from faceguard.bench import BenchError, format_bench, run_bench
+
+    try:
+        result = run_bench(
+            source,
+            config,
+            frames=frames,
+            warmup=warmup,
+            threads=threads,
+            models_dir=models_dir,
+            progress=typer.echo,
+        )
+    except (BenchError, ConfigError, FileNotFoundError, RuntimeError, ValueError) as exc:
+        _warn(f"error: {exc}")
+        raise typer.Exit(code=2) from exc
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "bench.json").write_text(json.dumps(result, indent=2) + "\n")
+    table = format_bench(result)
+    (out / "bench.md").write_text(table + "\n")
+    typer.echo("\n" + table)
+    typer.echo(f"\nwrote {out}/bench.json and bench.md")
+
+
 if __name__ == "__main__":
     app()

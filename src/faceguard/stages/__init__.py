@@ -2,9 +2,9 @@
 
 Importing this package registers every stage type with `faceguard.core.REGISTRY`. The modules
 import their heavy dependencies (MediaPipe, ONNX Runtime) only when a stage is built, so this
-import stays cheap. Stages arrive in Phases 2 to 4.
+import stays cheap.
 """
 
-from faceguard.stages import frontend, liveness, recognition
+from faceguard.stages import emotion, frontend, headpose, lighting, liveness, recognition
 
-__all__ = ["frontend", "liveness", "recognition"]
+__all__ = ["emotion", "frontend", "headpose", "lighting", "liveness", "recognition"]

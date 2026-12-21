@@ -70,5 +70,5 @@ def test_the_shipped_pipeline_yaml_is_valid():
     cfg = load_pipeline_config("configs/pipeline.yaml")
     names = [s.name for s in cfg.stages]
     assert names[:2] == ["frontend", "liveness"]
-    assert names[-1] == "match"
+    assert names == ["frontend", "liveness", "headpose", "lighting", "emotion", "recognition"]
     assert next(s for s in cfg.stages if s.name == "emotion").enabled is False
