@@ -1,0 +1,17 @@
+# Settings of the FaceGuard app (`faceguard app`).
+pipeline: configs/pipeline.yaml
+database: data/faceguard.db       # the people you enrol; this folder is not committed
+# models_dir: models              # default: ./models, or FACEGUARD_MODELS
+
+# A face is accepted when its best cosine score against the enrolled faces reaches this value.
+# Scores of different models are not on the same scale: take the number from
+# `faceguard eval recognition` (the "cosine at FAR" column) for the false-accept rate you want,
+# or change it in the app (the choice is kept in the database and wins over this file).
+threshold: 0.30
+thresholds:
+  p1: 0.28                        # measured: cosine at 1 in 10,000 strangers accepted = 0.276
+
+enroll:
+  poses: [front, left, right, up, down]
+  min_poses: 1                    # "Finish" is allowed once this many views are captured
+  duplicate_margin: 0.0           # refuse a face that already matches someone else's
