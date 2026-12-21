@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# One entry point for every GPU-side step of Phase 3, run on a rented vast.ai instance.
+# One entry point for every GPU-side step of Phases 3 and 4, run on a rented vast.ai instance.
+# The same steps exist as a notebook (scripts/train/vast_training.ipynb), which is easier to follow.
 #
 #   bash scripts/train/vast.sh setup        install FaceGuard and the training tools
 #   bash scripts/train/vast.sh probe        G3.0  download data, check it, run the P1 sanity gate
@@ -9,12 +10,15 @@
 #   bash scripts/train/vast.sh r1           G3.2b full R1
 #   bash scripts/train/vast.sh r2           G3.3  full R2 (AdaFace)
 #   bash scripts/train/vast.sh r2-arcface   G3.4  ablation: R2 with ArcFace
+#   bash scripts/train/vast.sh lighting     Phase 4  train the exposure-fixing network on the aligned faces
+#   bash scripts/train/vast.sh emotion      Phase 4  train the emotion model on FER2013 + FER+ labels
 #   bash scripts/train/vast.sh eval         G3.5  export r1/r2 to ONNX and score every model
 #   bash scripts/train/vast.sh pack         tar the results so you can download them
 #
 # Settings (environment variables, all optional):
 #   KAGGLE_SLUG   Kaggle dataset id of the aligned CASIA-WebFace, e.g. owner/dataset-name
 #   HF_REPO       Hugging Face dataset id to use instead of Kaggle
+#   FER_SLUG      Kaggle dataset id that holds fer2013.csv (default deadskull7/fer2013, unverified)
 #   DATA_ROOT     where data lives (default /workspace/fg_data)
 set -euo pipefail
 
@@ -100,6 +104,22 @@ PY
     faceguard train run "$cfg" --data-dir "$ARRAYS" --bench-dir "$BINS" --out-dir "$CKPT/${cmd//-/_}"
     ;;
 
+  lighting)
+    faceguard train lighting --data "$ARRAYS" --out "$CKPT/lighting" --steps 8000 --batch-size 128
+    ;;
+
+  emotion)
+    FER="$DATA_ROOT/fer"; mkdir -p "$FER"
+    if [ ! -f "$FER/fer2013.csv" ]; then
+      kaggle datasets download -d "${FER_SLUG:-deadskull7/fer2013}" -p "$FER" --unzip
+    fi
+    [ -f "$FER/fer2013.csv" ] || { echo "fer2013.csv not found in $FER (set FER_SLUG, see docs/TRAINING.md)"; exit 1; }
+    [ -f "$FER/fer2013new.csv" ] || curl -fsSL -o "$FER/fer2013new.csv" \
+      https://raw.githubusercontent.com/microsoft/FERPlus/master/fer2013new.csv
+    faceguard train emotion --fer "$FER/fer2013.csv" --labels "$FER/fer2013new.csv" \
+      --out "$CKPT/emotion" --epochs 60
+    ;;
+
   eval)
     for m in r1 r2; do
       if [ -f "$CKPT/$m/best.pt" ]; then
@@ -115,9 +135,10 @@ PY
     out="$DATA_ROOT/faceguard_results.tar"
     (cd "$DATA_ROOT" && tar -cf "$out" --exclude='models/p1_*' --exclude='*.part' results models \
       $(ls checkpoints/*/summary.json checkpoints/*/train_log.csv checkpoints/*/config.json \
-           checkpoints/*/best.pt 2>/dev/null))
+           checkpoints/*/best.pt checkpoints/*/last.pt checkpoints/*/history.json \
+           checkpoints/*/metrics.json 2>/dev/null))
     ls -lh "$out"; echo "download it, for example: scp -P <port> root@<host>:$out ."
     ;;
 
-  *) sed -n '2,19p' "$0" ;;
+  *) sed -n '2,23p' "$0" ;;
 esac
