@@ -17,16 +17,6 @@
 .env.*
 !.env.example
 
-# Node.js
-node_modules/
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-.npm/
-.yarn/
-.pnpm-store/
-
 # Build and coverage outputs
 dist/
 build/
@@ -65,9 +55,6 @@ embeddings/
 *.pth
 *.tgz
 
-# Generated outputs
-liveness/tools/samples/output/
-
 AGENTS.md
 *.zip
 skills-lock.json
@@ -91,12 +78,24 @@ results/redteam/_cache/
 grid_*.txt
 .claude/
 *.mp4
-# Browser face-landmark runtime for the live demo (downloaded locally, ~30 MB)
-frontend/public/mediapipe/
+# Model files. Anchored to the repo root, because src/faceguard/models/ is a real package.
+# `faceguard setup` downloads the MediaPipe files; our own small models are committed so a fresh clone
+# runs. r2.onnx (174 MB) is over GitHub's limit and stays local.
+/models/*
+!/models/r1.onnx
+!/models/r1.onnx.json
+!/models/liveness.onnx
+!/models/liveness.onnx.json
+!/models/emotion.onnx
 
-# Downloaded model files (see `faceguard setup`). Anchored to the repo root, because
-# src/faceguard/models/ is a real package.
-/models/
+# Training results as downloaded from the GPU machine
+/faceguard_results*.tar
+/logs/
+/results/eval/
+/results/inspect.txt
+/results/notebook_log.md
+/results/p1_gate/
+lfw_crops.npz
 
 # Red-team run folders: only the runs docs/redteam/EXPERIMENTS.md cites are tracked.
 /results/redteam/20*
@@ -118,3 +117,4 @@ frontend/public/mediapipe/
 !/results/redteam/20261122_104047_demo_render
 !/results/redteam/20261128_194831_advglasses_impersonate
 !/results/redteam/20261128_200825_adaptive_optimize
+!/results/redteam/20261222_133537_transfer
