@@ -1,0 +1,15 @@
+# Ablation: the same IResNet-50 with the ArcFace loss instead of AdaFace. Everything else equal,
+# so any difference in the scores comes from the loss alone.
+backbone: ir50
+head: arcface
+scale: 64.0
+margin: 0.5
+epochs: 30
+batch_size: 256
+lr: 0.1
+weight_decay: 5.0e-4
+warmup_epochs: 1
+seed: 0
+data_dir: data/train_arrays
+bench_dir: data/benchmarks
+out_dir: checkpoints/recognition/r2_arcface

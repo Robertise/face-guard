@@ -1,0 +1,17 @@
+# The runtime pipeline: stages run top to bottom on every frame.
+# A stage may stop the run early (liveness does when it sees a spoof).
+# Check the file with:
+#   faceguard pipeline check configs/pipeline.yaml
+# Matching against the enrolled people is done by the app (it owns the database), not here.
+version: 1
+stages:
+  - name: frontend      # face box, 478 landmarks, 5-point alignment
+  - name: liveness      # live person or photo/screen replay
+  - name: headpose      # reject extreme angles, guide enrolment
+  - name: lighting      # refuse faces in the dark, where strangers start to match: keep this on
+    enabled: true
+  - name: emotion       # optional; needs models/emotion.onnx
+    enabled: false
+  - name: recognition   # embedding from R1, R2, P1 or P2
+    params:
+      model: r1         # the default (fast); accurate (r2) is about 15 times slower on a laptop CPU

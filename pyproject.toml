@@ -1,0 +1,60 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "faceguard"
+version = "0.1.0"
+description = "Face recognition system with liveness, built from scratch, and a red-team study that attacks and defends it."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+dependencies = [
+    "numpy>=2.0",
+    "pyyaml>=6.0",
+    "typer>=0.12",
+]
+
+[project.optional-dependencies]
+# Each extra is installed only when that part of the project is used.
+runtime = ["opencv-python-headless>=4.10", "onnxruntime>=1.20", "mediapipe>=1.4,<2"]
+app = ["faceguard[runtime]", "gradio>=6.0,<7"]
+train = ["faceguard[runtime]", "torch>=2.4", "torchvision>=0.19"]
+export = ["faceguard[train]", "onnx>=1.16"]
+redteam = ["faceguard[train]", "matplotlib>=3.8"]
+dev = ["faceguard[app]", "pytest>=8.0", "ruff>=0.6"]
+
+[project.scripts]
+faceguard = "faceguard.cli:app"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/faceguard"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+# Recorded data, documents and the training notebook are not linted.
+extend-exclude = [
+    "results", "docs", "data", "scripts/train/vast_training.ipynb",
+]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+# The red-team study was moved from the coursework folder `innovation/` with its logic unchanged, so
+# its recorded results stay reproducible. Bugs (undefined names, unused imports) are fixed; these
+# style rules are not enforced on it, because rewrapping 15k lines would hide the move in git.
+"src/faceguard/redteam/{analysis,attack,defense,demo,eval,tools}/*.py" = [
+    "E402", "E501", "E702", "E731", "E741", "B006", "B007", "B904", "B905", "F841",
+    "SIM102", "SIM105", "SIM108", "SIM115", "UP045",
+]
+"src/faceguard/redteam/target/faces.py" = ["E501", "E731", "UP045"]
+"src/faceguard/redteam/cli.py" = ["E501"]
+"src/faceguard/app/redteam_tab.py" = ["E501"]
+"tests/redteam/*.py" = [
+    "E402", "E501", "E702", "E731", "E741", "B006", "B007", "B017", "B904", "B905", "F841",
+    "SIM102", "SIM105", "SIM108", "SIM115", "SIM117", "UP045",
+]

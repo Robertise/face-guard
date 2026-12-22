@@ -1,0 +1,19 @@
+# Settings of the FaceGuard app (`faceguard app`).
+pipeline: configs/pipeline.yaml
+database: data/faceguard.db       # the people you enrol; this folder is not committed
+# models_dir: models              # default: ./models, or FACEGUARD_MODELS_DIR
+
+# A face is accepted when its best cosine score against the enrolled faces reaches this value.
+# Scores of different models are not on the same scale, so each has its own number: the cosine that
+# 1 in 10,000 pairs of strangers in LFW would reach (results/recognition/eval, "single_view").
+# A threshold changed in the app is kept in the database and wins over this file.
+threshold: 0.50                   # only for a model that is not listed
+thresholds:
+  r1: 0.48
+  r2: 0.36
+  p1: 0.29
+
+enroll:
+  poses: [front, left, right, up, down]
+  min_poses: 1                    # "Finish" is allowed once this many views are captured
+  duplicate_margin: 0.0           # refuse a face that already matches someone else's

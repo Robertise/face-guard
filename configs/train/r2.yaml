@@ -1,0 +1,16 @@
+# R2: the accurate model. IResNet-50 (about 43.6 M parameters) with the AdaFace loss.
+# Train with: faceguard train run configs/train/r2.yaml
+backbone: ir50
+head: adaface
+scale: 64.0
+margin: 0.4
+h: 0.333
+epochs: 30
+batch_size: 256        # fits a 16 GB GPU; the learning rate is scaled to this size
+lr: 0.1                # for batch 512
+weight_decay: 5.0e-4
+warmup_epochs: 1
+seed: 0
+data_dir: data/train_arrays
+bench_dir: data/benchmarks
+out_dir: checkpoints/recognition/r2

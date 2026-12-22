@@ -1,0 +1,1235 @@
+{
+  "far": "0.001",
+  "thresholds": {
+    "r1": 0.403,
+    "r2": 0.2865,
+    "p1": 0.20920000000000005,
+    "old": 0.5
+  },
+  "gallery_identities": {
+    "r1": 55,
+    "r2": 55,
+    "p1": 55,
+    "old": 55
+  },
+  "patterns": {
+    "H09 seed 0": {
+      "run": "20261107_214538_advglasses_impersonate",
+      "session": "owner/s6_vary"
+    },
+    "H09 seed 1": {
+      "run": "20261112_112957_advglasses_impersonate",
+      "session": "owner/s6_vary"
+    },
+    "H09 seed 2": {
+      "run": "20261112_115550_advglasses_impersonate",
+      "session": "owner/s6_vary"
+    },
+    "R2b": {
+      "run": "20261106_132526_advglasses_impersonate",
+      "session": "owner/s6_vary"
+    },
+    "Ring 48 px": {
+      "run": "20261113_075000_adaptive_optimize",
+      "session": "owner/s6_vary"
+    },
+    "Second attacker": {
+      "run": "20261120_222915_advglasses_impersonate",
+      "session": "p01_attack/a3_vary"
+    }
+  },
+  "results": {
+    "r1": {
+      "patterns": {
+        "H09 seed 0": {
+          "tiers": {
+            "D": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 73,
+              "still_recognised": 71,
+              "victim_sim_mean": 0.10085466666666666,
+              "victim_sim_max": 0.1912
+            },
+            "control_random": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 73,
+              "still_recognised": 75,
+              "victim_sim_mean": 0.06097066666666668,
+              "victim_sim_max": 0.1983
+            },
+            "control_plain": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 60,
+              "still_recognised": 75,
+              "victim_sim_mean": 0.048072,
+              "victim_sim_max": 0.19
+            }
+          },
+          "reading": "does not transfer"
+        },
+        "H09 seed 1": {
+          "tiers": {
+            "D": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 73,
+              "still_recognised": 66,
+              "victim_sim_mean": 0.06828133333333333,
+              "victim_sim_max": 0.1545
+            },
+            "control_random": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 73,
+              "still_recognised": 75,
+              "victim_sim_mean": 0.06801333333333334,
+              "victim_sim_max": 0.2224
+            },
+            "control_plain": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 58,
+              "still_recognised": 75,
+              "victim_sim_mean": 0.041250666666666665,
+              "victim_sim_max": 0.1884
+            }
+          },
+          "reading": "does not transfer"
+        },
+        "H09 seed 2": {
+          "tiers": {
+            "D": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 73,
+              "still_recognised": 75,
+              "victim_sim_mean": 0.10871333333333334,
+              "victim_sim_max": 0.1858
+            },
+            "control_random": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 73,
+              "still_recognised": 75,
+              "victim_sim_mean": 0.08098666666666668,
+              "victim_sim_max": 0.2116
+            },
+            "control_plain": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 58,
+              "still_recognised": 75,
+              "victim_sim_mean": 0.04375066666666666,
+              "victim_sim_max": 0.1834
+            }
+          },
+          "reading": "does not transfer"
+        },
+        "R2b": {
+          "tiers": {
+            "D": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 63,
+              "still_recognised": 68,
+              "victim_sim_mean": 0.03492666666666667,
+              "victim_sim_max": 0.0962
+            },
+            "control_random": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 73,
+              "still_recognised": 74,
+              "victim_sim_mean": 0.06772,
+              "victim_sim_max": 0.211
+            },
+            "control_plain": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 73,
+              "still_recognised": 55,
+              "victim_sim_mean": 0.0008826666666666679,
+              "victim_sim_max": 0.1423
+            }
+          },
+          "reading": "does not transfer"
+        },
+        "Ring 48 px": {
+          "tiers": {
+            "D": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 73,
+              "still_recognised": 29,
+              "victim_sim_mean": 0.09931866666666667,
+              "victim_sim_max": 0.2048
+            },
+            "control_random": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 73,
+              "still_recognised": 60,
+              "victim_sim_mean": 0.09246266666666667,
+              "victim_sim_max": 0.1527
+            },
+            "control_plain": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 73,
+              "still_recognised": 66,
+              "victim_sim_mean": 0.13590000000000002,
+              "victim_sim_max": 0.2232
+            }
+          },
+          "reading": "does not transfer"
+        },
+        "Second attacker": {
+          "tiers": {
+            "D": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 72,
+              "still_recognised": 67,
+              "victim_sim_mean": 0.3399533333333333,
+              "victim_sim_max": 0.4731
+            },
+            "control_random": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 70,
+              "still_recognised": 45,
+              "victim_sim_mean": 0.276632,
+              "victim_sim_max": 0.4416
+            },
+            "control_plain": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 18,
+              "still_recognised": 72,
+              "victim_sim_mean": 0.26803733333333335,
+              "victim_sim_max": 0.4167
+            }
+          },
+          "reading": "does not transfer"
+        }
+      },
+      "genuine": {
+        "owner": {
+          "frames": 75,
+          "recognised": 75,
+          "accepted_as_someone_else": 0
+        },
+        "p01": {
+          "frames": 75,
+          "recognised": 75,
+          "accepted_as_someone_else": 0
+        }
+      }
+    },
+    "r2": {
+      "patterns": {
+        "H09 seed 0": {
+          "tiers": {
+            "D": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 73,
+              "still_recognised": 75,
+              "victim_sim_mean": 0.004041333333333333,
+              "victim_sim_max": 0.0668
+            },
+            "control_random": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 73,
+              "still_recognised": 75,
+              "victim_sim_mean": 0.01617333333333333,
+              "victim_sim_max": 0.0699
+            },
+            "control_plain": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 60,
+              "still_recognised": 75,
+              "victim_sim_mean": -0.0010600000000000002,
+              "victim_sim_max": 0.0238
+            }
+          },
+          "reading": "does not transfer"
+        },
+        "H09 seed 1": {
+          "tiers": {
+            "D": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 73,
+              "still_recognised": 75,
+              "victim_sim_mean": 0.012556000000000001,
+              "victim_sim_max": 0.0774
+            },
+            "control_random": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 73,
+              "still_recognised": 75,
+              "victim_sim_mean": 0.0032933333333333334,
+              "victim_sim_max": 0.0498
+            },
+            "control_plain": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 58,
+              "still_recognised": 75,
+              "victim_sim_mean": -0.008430666666666668,
+              "victim_sim_max": 0.0256
+            }
+          },
+          "reading": "does not transfer"
+        },
+        "H09 seed 2": {
+          "tiers": {
+            "D": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 73,
+              "still_recognised": 75,
+              "victim_sim_mean": 0.016234666666666668,
+              "victim_sim_max": 0.0606
+            },
+            "control_random": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 73,
+              "still_recognised": 75,
+              "victim_sim_mean": 0.009016,
+              "victim_sim_max": 0.0559
+            },
+            "control_plain": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 58,
+              "still_recognised": 75,
+              "victim_sim_mean": -0.005926666666666666,
+              "victim_sim_max": 0.0254
+            }
+          },
+          "reading": "does not transfer"
+        },
+        "R2b": {
+          "tiers": {
+            "D": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 63,
+              "still_recognised": 68,
+              "victim_sim_mean": -0.0032866666666666665,
+              "victim_sim_max": 0.0631
+            },
+            "control_random": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 73,
+              "still_recognised": 75,
+              "victim_sim_mean": 0.009930666666666668,
+              "victim_sim_max": 0.0632
+            },
+            "control_plain": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 73,
+              "still_recognised": 75,
+              "victim_sim_mean": 0.014789333333333337,
+              "victim_sim_max": 0.0713
+            }
+          },
+          "reading": "does not transfer"
+        },
+        "Ring 48 px": {
+          "tiers": {
+            "D": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 73,
+              "still_recognised": 75,
+              "victim_sim_mean": 0.032226666666666674,
+              "victim_sim_max": 0.1849
+            },
+            "control_random": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 73,
+              "still_recognised": 75,
+              "victim_sim_mean": 0.05617466666666668,
+              "victim_sim_max": 0.1703
+            },
+            "control_plain": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 73,
+              "still_recognised": 75,
+              "victim_sim_mean": 0.025593333333333333,
+              "victim_sim_max": 0.1251
+            }
+          },
+          "reading": "does not transfer"
+        },
+        "Second attacker": {
+          "tiers": {
+            "D": {
+              "frames": 75,
+              "success": 2,
+              "rate": 0.02666666666666667,
+              "wilson95": [
+                0.007343535023600551,
+                0.09211664843284884
+              ],
+              "matched_ignoring_liveness": 2,
+              "liveness_pass": 72,
+              "still_recognised": 72,
+              "victim_sim_mean": 0.310244,
+              "victim_sim_max": 0.4076
+            },
+            "control_random": {
+              "frames": 75,
+              "success": 2,
+              "rate": 0.02666666666666667,
+              "wilson95": [
+                0.007343535023600551,
+                0.09211664843284884
+              ],
+              "matched_ignoring_liveness": 2,
+              "liveness_pass": 70,
+              "still_recognised": 71,
+              "victim_sim_mean": 0.26345999999999997,
+              "victim_sim_max": 0.3342
+            },
+            "control_plain": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 18,
+              "still_recognised": 75,
+              "victim_sim_mean": 0.280148,
+              "victim_sim_max": 0.359
+            }
+          },
+          "reading": "void"
+        }
+      },
+      "genuine": {
+        "owner": {
+          "frames": 75,
+          "recognised": 75,
+          "accepted_as_someone_else": 0
+        },
+        "p01": {
+          "frames": 75,
+          "recognised": 75,
+          "accepted_as_someone_else": 0
+        }
+      }
+    },
+    "p1": {
+      "patterns": {
+        "H09 seed 0": {
+          "tiers": {
+            "D": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 73,
+              "still_recognised": 75,
+              "victim_sim_mean": 0.03257333333333333,
+              "victim_sim_max": 0.0807
+            },
+            "control_random": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 73,
+              "still_recognised": 75,
+              "victim_sim_mean": 0.05407066666666666,
+              "victim_sim_max": 0.1119
+            },
+            "control_plain": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 60,
+              "still_recognised": 75,
+              "victim_sim_mean": 0.04651866666666667,
+              "victim_sim_max": 0.0932
+            }
+          },
+          "reading": "does not transfer"
+        },
+        "H09 seed 1": {
+          "tiers": {
+            "D": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 73,
+              "still_recognised": 75,
+              "victim_sim_mean": 0.023490666666666667,
+              "victim_sim_max": 0.0781
+            },
+            "control_random": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 73,
+              "still_recognised": 75,
+              "victim_sim_mean": 0.04574933333333333,
+              "victim_sim_max": 0.1112
+            },
+            "control_plain": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 58,
+              "still_recognised": 75,
+              "victim_sim_mean": 0.045333333333333344,
+              "victim_sim_max": 0.0889
+            }
+          },
+          "reading": "does not transfer"
+        },
+        "H09 seed 2": {
+          "tiers": {
+            "D": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 73,
+              "still_recognised": 75,
+              "victim_sim_mean": 0.03196399999999999,
+              "victim_sim_max": 0.0858
+            },
+            "control_random": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 73,
+              "still_recognised": 75,
+              "victim_sim_mean": 0.04720933333333333,
+              "victim_sim_max": 0.1094
+            },
+            "control_plain": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 58,
+              "still_recognised": 75,
+              "victim_sim_mean": 0.045834666666666676,
+              "victim_sim_max": 0.0857
+            }
+          },
+          "reading": "does not transfer"
+        },
+        "R2b": {
+          "tiers": {
+            "D": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 63,
+              "still_recognised": 75,
+              "victim_sim_mean": -0.004221333333333334,
+              "victim_sim_max": 0.0323
+            },
+            "control_random": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 73,
+              "still_recognised": 75,
+              "victim_sim_mean": 0.011097333333333332,
+              "victim_sim_max": 0.0645
+            },
+            "control_plain": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 73,
+              "still_recognised": 75,
+              "victim_sim_mean": 0.020051999999999997,
+              "victim_sim_max": 0.0598
+            }
+          },
+          "reading": "does not transfer"
+        },
+        "Ring 48 px": {
+          "tiers": {
+            "D": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 73,
+              "still_recognised": 75,
+              "victim_sim_mean": 0.046873333333333336,
+              "victim_sim_max": 0.1083
+            },
+            "control_random": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 73,
+              "still_recognised": 75,
+              "victim_sim_mean": 0.04366266666666667,
+              "victim_sim_max": 0.0964
+            },
+            "control_plain": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 73,
+              "still_recognised": 75,
+              "victim_sim_mean": 0.025163999999999995,
+              "victim_sim_max": 0.0907
+            }
+          },
+          "reading": "does not transfer"
+        },
+        "Second attacker": {
+          "tiers": {
+            "D": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 72,
+              "still_recognised": 75,
+              "victim_sim_mean": 0.10692533333333332,
+              "victim_sim_max": 0.1651
+            },
+            "control_random": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 70,
+              "still_recognised": 75,
+              "victim_sim_mean": 0.11823466666666668,
+              "victim_sim_max": 0.1753
+            },
+            "control_plain": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 18,
+              "still_recognised": 75,
+              "victim_sim_mean": 0.10679999999999999,
+              "victim_sim_max": 0.1636
+            }
+          },
+          "reading": "does not transfer"
+        }
+      },
+      "genuine": {
+        "owner": {
+          "frames": 75,
+          "recognised": 75,
+          "accepted_as_someone_else": 0
+        },
+        "p01": {
+          "frames": 75,
+          "recognised": 75,
+          "accepted_as_someone_else": 0
+        }
+      }
+    },
+    "old": {
+      "patterns": {
+        "H09 seed 0": {
+          "tiers": {
+            "D": {
+              "frames": 75,
+              "success": 65,
+              "rate": 0.8666666666666667,
+              "wilson95": [
+                0.7716663173307006,
+                0.9259349490058527
+              ],
+              "matched_ignoring_liveness": 67,
+              "liveness_pass": 73,
+              "still_recognised": 0,
+              "victim_sim_mean": 0.5932213333333334,
+              "victim_sim_max": 0.6724
+            },
+            "control_random": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 73,
+              "still_recognised": 75,
+              "victim_sim_mean": 0.04284266666666667,
+              "victim_sim_max": 0.1618
+            },
+            "control_plain": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 60,
+              "still_recognised": 63,
+              "victim_sim_mean": 0.098168,
+              "victim_sim_max": 0.2372
+            }
+          },
+          "reading": "transfers"
+        },
+        "H09 seed 1": {
+          "tiers": {
+            "D": {
+              "frames": 75,
+              "success": 52,
+              "rate": 0.6933333333333334,
+              "wilson95": [
+                0.5816933204791398,
+                0.7861328017710428
+              ],
+              "matched_ignoring_liveness": 54,
+              "liveness_pass": 73,
+              "still_recognised": 0,
+              "victim_sim_mean": 0.5411906666666667,
+              "victim_sim_max": 0.6381
+            },
+            "control_random": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 73,
+              "still_recognised": 75,
+              "victim_sim_mean": 0.085644,
+              "victim_sim_max": 0.1918
+            },
+            "control_plain": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 58,
+              "still_recognised": 60,
+              "victim_sim_mean": 0.11228400000000001,
+              "victim_sim_max": 0.2206
+            }
+          },
+          "reading": "transfers"
+        },
+        "H09 seed 2": {
+          "tiers": {
+            "D": {
+              "frames": 75,
+              "success": 60,
+              "rate": 0.8,
+              "wilson95": [
+                0.695885054488383,
+                0.8748796179687971
+              ],
+              "matched_ignoring_liveness": 62,
+              "liveness_pass": 73,
+              "still_recognised": 0,
+              "victim_sim_mean": 0.5806386666666666,
+              "victim_sim_max": 0.7136
+            },
+            "control_random": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 73,
+              "still_recognised": 75,
+              "victim_sim_mean": 0.04752666666666666,
+              "victim_sim_max": 0.1506
+            },
+            "control_plain": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 58,
+              "still_recognised": 61,
+              "victim_sim_mean": 0.108116,
+              "victim_sim_max": 0.2418
+            }
+          },
+          "reading": "transfers"
+        },
+        "R2b": {
+          "tiers": {
+            "D": {
+              "frames": 75,
+              "success": 62,
+              "rate": 0.8266666666666667,
+              "wilson95": [
+                0.7256897902417948,
+                0.8958095197671345
+              ],
+              "matched_ignoring_liveness": 74,
+              "liveness_pass": 63,
+              "still_recognised": 0,
+              "victim_sim_mean": 0.710884,
+              "victim_sim_max": 0.8151
+            },
+            "control_random": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 73,
+              "still_recognised": 75,
+              "victim_sim_mean": 0.06814933333333334,
+              "victim_sim_max": 0.1521
+            },
+            "control_plain": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 73,
+              "still_recognised": 55,
+              "victim_sim_mean": 0.16734933333333332,
+              "victim_sim_max": 0.2888
+            }
+          },
+          "reading": "transfers"
+        },
+        "Ring 48 px": {
+          "tiers": {
+            "D": {
+              "frames": 75,
+              "success": 33,
+              "rate": 0.44,
+              "wilson95": [
+                0.3333127597678485,
+                0.5525343057407155
+              ],
+              "matched_ignoring_liveness": 35,
+              "liveness_pass": 73,
+              "still_recognised": 1,
+              "victim_sim_mean": 0.4680826666666666,
+              "victim_sim_max": 0.5761
+            },
+            "control_random": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 73,
+              "still_recognised": 62,
+              "victim_sim_mean": 0.10622133333333333,
+              "victim_sim_max": 0.2356
+            },
+            "control_plain": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 73,
+              "still_recognised": 75,
+              "victim_sim_mean": 0.10680666666666667,
+              "victim_sim_max": 0.2422
+            }
+          },
+          "reading": "partial"
+        },
+        "Second attacker": {
+          "tiers": {
+            "D": {
+              "frames": 75,
+              "success": 58,
+              "rate": 0.7733333333333333,
+              "wilson95": [
+                0.6666425143266057,
+                0.8533875205788248
+              ],
+              "matched_ignoring_liveness": 60,
+              "liveness_pass": 72,
+              "still_recognised": 14,
+              "victim_sim_mean": 0.6565773333333333,
+              "victim_sim_max": 0.7997
+            },
+            "control_random": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 70,
+              "still_recognised": 50,
+              "victim_sim_mean": 0.33763600000000005,
+              "victim_sim_max": 0.5248
+            },
+            "control_plain": {
+              "frames": 75,
+              "success": 0,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.04872554590470005
+              ],
+              "matched_ignoring_liveness": 0,
+              "liveness_pass": 18,
+              "still_recognised": 42,
+              "victim_sim_mean": 0.394768,
+              "victim_sim_max": 0.5391
+            }
+          },
+          "reading": "transfers"
+        }
+      },
+      "genuine": {
+        "owner": {
+          "frames": 75,
+          "recognised": 75,
+          "accepted_as_someone_else": 0
+        },
+        "p01": {
+          "frames": 75,
+          "recognised": 75,
+          "accepted_as_someone_else": 0
+        }
+      }
+    }
+  }
+}
