@@ -87,6 +87,12 @@ spectrum, where screens and prints leave patterns; it is dropped for use. 12.4 M
 | Photo on a phone, close | 84% | 90% | **missed** |
 | Video on a phone | 100% | 90% | met |
 
+**Read the two 100% rows with care.** They come mostly from the distance rule, not from the network. A
+phone at arm's length shows a small face, and the stage answers "move closer" without judging it: that
+is 258 of the 278 video frames and 259 of the 277 frames of the far photo. Only 19 video frames were
+close enough for the network (10 fake, 8 still checking, 1 real), so a video held close to the camera
+is almost untested ([`frames.csv`](../results/liveness/replay/frames.csv)).
+
 A real person who moves a lot is sometimes asked to wait, and a phone photo held close is sometimes
 accepted for a moment. 120 other smoother settings were tried and none fixed both, so this is a limit
 of the model and its training data, not of the settings. It has never been tested against masks.
