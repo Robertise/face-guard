@@ -21,7 +21,7 @@ attacked frames from genuine face frames on method3 (FaceCNN ArcFace) and the 1:
 Outputs results to results/redteam/<ts>_signatures/ with frames.csv, summary.json,
 and hist_<signature>.png plots.
 
-See docs/innovation/plan_signatures.md for the full specification.
+Record: docs/redteam/EXPERIMENTS.md, section 3
 """
 from __future__ import annotations
 

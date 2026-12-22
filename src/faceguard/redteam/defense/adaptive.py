@@ -19,7 +19,7 @@ Components:
    - optimize: joint optimization minimizing loss across both purifier and none branches.
    - eval: evaluation on held-out session across tiers (D, control_random) and modes (none, gray, purifier).
 
-Specification: docs/innovation/plan_adaptive.md
+Record: docs/redteam/EXPERIMENTS.md, section 5
 """
 from __future__ import annotations
 

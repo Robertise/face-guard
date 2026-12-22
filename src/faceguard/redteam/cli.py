@@ -79,7 +79,7 @@ def _register(group: typer.Typer, group_name: str, name: str, module: str, help_
     @group.command(name, help=help_text + " (all flags are forwarded; add --help for them)",
                    context_settings=_FORWARD)
     def command(ctx: typer.Context) -> None:
-        run_module(module, list(ctx.args), f"faceguard redteam {group_name} {name}")
+        run_module(module, list(ctx.args), " ".join(f"faceguard redteam {group_name} {name}".split()))
 
 
 for _group_name, _commands in COMMANDS.items():
@@ -87,3 +87,8 @@ for _group_name, _commands in COMMANDS.items():
     for _name, (_module, _help) in _commands.items():
         _register(_group, _group_name, _name, _module, _help)
     redteam_app.add_typer(_group, name=_group_name)
+
+_register(
+    redteam_app, "", "transfer", "faceguard.redteam.eval.transfer",
+    "Replay the stored attacks against R1, R2 and P1: do they work on models they never saw?",
+)

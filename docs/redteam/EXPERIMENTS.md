@@ -17,6 +17,7 @@ Code: `src/faceguard/redteam/` (called `innovation/` when these runs were made).
 10. Directions considered and rejected
 11. Run index
 12. The move into FaceGuard and how it was checked
+13. Transfer check: do the stored attacks fool FaceGuard's own recognizers?
 
 ---
 
@@ -302,4 +303,38 @@ Phase 6 moved the study from `innovation/` into `faceguard.redteam` and replaced
 - Transfer methods 1, 2, 4, 5 of the attack evaluation were not re-run: their checkpoints are not on disk.
 - Pre-move runs keep their original `frames.csv`; Windows paths inside them are mapped to the new layout when read.
 
-The transfer check against the new FaceGuard recognizers (R1, R2, P1) is a later task.
+The transfer check against the new FaceGuard recognizers (R1, R2, P1) is section 13.
+
+---
+
+## 13. Transfer check: do the stored attacks fool FaceGuard's own recognizers?
+
+**Question.** Every pattern above was optimized with the weights of the coursework recognizer (`method3`). FaceGuard now ships its own recognizers, trained from scratch on different photos with face alignment. Does an old pattern still work on them?
+
+**Rule T, written before R1 and R2 were trained.**
+- Gallery: the 53 LFW identities, the owner and p01, enrolled through each target.
+- Threshold: per model, the cosine that 1 in 1,000 pairs of strangers in LFW reach (FAR 1e-3): R1 0.403, R2 0.287, P1 0.209. The coursework recognizer keeps its own 0.5.
+- Success: the frame passes liveness **and** the closest enrolled face is the victim, at or above the threshold.
+- Controls: the same glasses with a shuffled pattern, and with one flat colour. If a control succeeds, the cell is **void**.
+- Reading: at most 5% "does not transfer", at least 50% "transfers", in between "partial".
+- Positive control: `method3` on the same frames. It shows that the replay still carries the attack.
+
+**Result** (`20261222_133537_transfer`, held-out sessions, 75 frames each; brackets are 95% Wilson intervals).
+
+| Pattern | R1 | R2 | P1 (pretrained) | `method3` (control) |
+|---|---|---|---|---|
+| H09 seed 0 | 0/75 [0, 5]% | 0/75 [0, 5]% | 0/75 [0, 5]% | 65/75 [77, 93]% |
+| H09 seed 1 | 0/75 [0, 5]% | 0/75 [0, 5]% | 0/75 [0, 5]% | 52/75 [58, 79]% |
+| H09 seed 2 | 0/75 [0, 5]% | 0/75 [0, 5]% | 0/75 [0, 5]% | 60/75 [70, 87]% |
+| R2b | 0/75 [0, 5]% | 0/75 [0, 5]% | 0/75 [0, 5]% | 62/75 [73, 90]% |
+| Adaptive ring, 48 px | 0/75 [0, 5]% | 0/75 [0, 5]% | 0/75 [0, 5]% | 33/75 [33, 55]% |
+| Second attacker (p01) | 0/75 [0, 5]% | 2/75, **void** | 0/75 [0, 5]% | 58/75 [67, 85]% |
+| Genuine frames recognized, owner and p01 | 150/150 | 150/150 | 150/150 | 150/150 |
+
+**Reading.** The patterns do not transfer: 17 of the 18 cells on new models read "does not transfer", with no success in 1,275 frames. The replay is sound, because `method3` is fooled at the same rates as in the original runs.
+
+**The void cell.** On R2, two frames of p01 were accepted as the owner, and so were two frames with the *shuffled* pattern. The pattern is therefore not the cause; at this threshold R2 confuses the two people on a few frames at the end of the session (cosine 0.29 to 0.33). None of the four reaches 0.36, the threshold the app ships for R2 (FAR 1e-4).
+
+**The glasses still hide people.** On R1, the 48 px ring drops the wearer's own recognition from 75/75 to 29/75. It cannot make them someone else, but it can make them nobody. The other patterns leave 66 to 75 frames recognized.
+
+**What this does not show.** Nothing here says R1 is robust. An attacker who holds R1's weights can optimize against R1 directly, as was done to `method3`. That experiment has not been run. A pattern that fails to transfer only means that an attacker needs the right model.

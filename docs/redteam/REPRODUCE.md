@@ -183,3 +183,13 @@ Setup:
 2. `pip install -e ".[app,redteam]"`, then `faceguard app`, open the **Red team** tab. The first use loads the models and builds the galleries (tens of seconds). A missing file is named on the tab.
 
 Each run writes to `results/redteam/<timestamp>_<kind>/` containing execution parameters (`meta.json`), summary statistics (`summary.json`), and per-frame CSV files where applicable.
+
+### 8. Transfer Check (stored attacks on FaceGuard's recognizers)
+
+Needs `r1.onnx`, `r2.onnx` and `p1_buffalo_l.onnx` in `models/`, and the thresholds in `results/recognition/eval/summary.json`. About 15 minutes on 4 CPU cores.
+
+```bash
+faceguard redteam transfer --models r1,r2,p1,old
+```
+
+It writes `frames.csv`, `summary.json` and `table.md` to a new `results/redteam/<time>_transfer/` folder. `--models r1,old` is enough for the shipped model and the positive control.
