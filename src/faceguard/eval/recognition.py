@@ -32,7 +32,12 @@ import numpy as np
 
 from faceguard.eval import benchmarks as bm
 from faceguard.eval import verification as ver
-from faceguard.recognition.embedders import Embedder, embed_images
+from faceguard.recognition.embedders import (
+    Embedder,
+    OnnxEmbedder,
+    embed_images,
+    l2_normalize,
+)
 
 Aligner = Callable[[np.ndarray], "np.ndarray | None"]  # BGR image -> aligned RGB 112 crop or None
 LOWRES_SIZES = (56, 40, 28)
@@ -129,30 +134,19 @@ def default_aligner(models_dir: str | Path | None = None) -> tuple[Aligner, Call
     return align, front.close
 
 
-def score_lfw_end_to_end(
-    embedder: Embedder, lfw: LfwData, crops: np.ndarray, ok: np.ndarray, flip: bool = True
+def _operating_points(
+    emb: np.ndarray, lfw: LfwData, ok: np.ndarray, fars: tuple[float, ...] = (1e-3, 1e-4)
 ) -> dict:
-    """Pair accuracy with our own alignment, and the all-pairs operating points."""
-    emb = np.zeros((len(crops), 0), dtype=np.float32)
+    """10-fold pair accuracy, plus the true-accept rate and the cosine at fixed false-accept rates
+    over every possible pair of photos (about 87 million)."""
     detected = np.nonzero(ok)[0]
-    if len(detected) == 0:
-        raise EvalError("no face was found in any LFW photo; is the front-end working?")
-    found = embed_images(embedder, list(crops[detected]), flip=flip)
-    emb = np.zeros((len(crops), found.shape[1]), dtype=np.float32)
-    emb[detected] = found
-
     a, b = lfw.pairs[:, 0], lfw.pairs[:, 1]
     both = ok[a] & ok[b]
     sims = np.where(both, np.sum(emb[a] * emb[b], axis=1), -1.0)  # a missing face never matches
     strict = ver.kfold_accuracy(sims, lfw.same)
-
     ids = np.unique(lfw.names, return_inverse=True)[1]
     pos_hist, neg_hist = ver.all_pairs_histograms(emb[detected], ids[detected])
-    fars = (1e-3, 1e-4)
     return {
-        "pairs": len(lfw.same),
-        "detection_rate": float(ok.mean()),
-        "pairs_with_both_faces": float(both.mean()),
         "accuracy": strict.accuracy,
         "accuracy_std": strict.std,
         "threshold": strict.threshold,
@@ -162,6 +156,41 @@ def score_lfw_end_to_end(
         "threshold_at_far": {
             str(k): v for k, v in ver.thresholds_at_far_from_histograms(neg_hist, fars).items()
         },
+    }
+
+
+def score_lfw_end_to_end(
+    embedder: Embedder, lfw: LfwData, crops: np.ndarray, ok: np.ndarray, flip: bool = True
+) -> dict:
+    """Pair accuracy with our own alignment, and the all-pairs operating points.
+
+    With ``flip`` the main numbers use the mirrored-image trick, as the published benchmark numbers
+    do. The app embeds one view only, so ``single_view`` holds the same numbers without the trick;
+    the thresholds the app ships come from there.
+    """
+    detected = np.nonzero(ok)[0]
+    if len(detected) == 0:
+        raise EvalError("no face was found in any LFW photo; is the front-end working?")
+    found = list(crops[detected])
+    plain = embed_images(embedder, found, flip=False)
+
+    def spread(vectors: np.ndarray) -> np.ndarray:
+        out = np.zeros((len(crops), vectors.shape[1]), dtype=np.float32)
+        out[detected] = vectors
+        return out
+
+    single = _operating_points(spread(plain), lfw, ok)
+    main = single
+    if flip:
+        mirrored = embed_images(embedder, [c[:, ::-1] for c in found], flip=False)
+        main = _operating_points(spread(l2_normalize(plain + mirrored)), lfw, ok)
+    both = ok[lfw.pairs[:, 0]] & ok[lfw.pairs[:, 1]]
+    return {
+        "pairs": len(lfw.same),
+        "detection_rate": float(ok.mean()),
+        "pairs_with_both_faces": float(both.mean()),
+        **main,
+        "single_view": single,
     }
 
 
@@ -314,7 +343,10 @@ def evaluate_models(
         row: dict = {}
         if name in (model_files or {}):
             row["file_mb"] = round(model_files[name].stat().st_size / 1e6, 1)
-        row["latency_1_thread"] = measure_latency(embedder)
+        timed = embedder
+        if isinstance(embedder, OnnxEmbedder):  # time one thread, however many score
+            timed = OnnxEmbedder(embedder.path, threads=1)
+        row["latency_1_thread"] = measure_latency(timed)
         if benches:
             row["benchmarks"] = {b.name: bm.score_benchmark(embedder, b, flip) for b in benches}
         if lfw is not None:

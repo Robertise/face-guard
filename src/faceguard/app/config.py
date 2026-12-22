@@ -31,7 +31,7 @@ class AppConfig:
     pipeline: Path = Path("configs/pipeline.yaml")
     database: Path = Path("data/faceguard.db")
     models_dir: Path | None = None
-    threshold: float = 0.30
+    threshold: float = 0.50
     thresholds: dict[str, float] = field(default_factory=dict)
     enroll_poses: tuple[str, ...] = POSE_BINS
     enroll_min_poses: int = 1
@@ -69,7 +69,7 @@ def load_app_config(path: str | Path | None = None) -> AppConfig:
     if not 1 <= min_poses <= len(poses):
         raise AppConfigError(f"{path}: enroll.min_poses must be between 1 and {len(poses)}")
     thresholds = {str(k): float(v) for k, v in (raw.get("thresholds") or {}).items()}
-    threshold = float(raw.get("threshold", 0.30))
+    threshold = float(raw.get("threshold", 0.50))
     for value in (threshold, *thresholds.values()):
         if not -1.0 <= value <= 1.0:
             raise AppConfigError(f"{path}: thresholds are cosine scores between -1 and 1")

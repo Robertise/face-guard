@@ -8,10 +8,10 @@ stages:
   - name: frontend      # face box, 478 landmarks, 5-point alignment
   - name: liveness      # live person or photo/screen replay
   - name: headpose      # reject extreme angles, guide enrolment
-  - name: lighting      # measure dark/bright faces (method: none by default, see eval lighting)
+  - name: lighting      # refuse faces in the dark, where strangers start to match: keep this on
     enabled: true
   - name: emotion       # optional; needs models/emotion.onnx
     enabled: false
   - name: recognition   # embedding from R1, R2, P1 or P2
     params:
-      model: r2         # or: fast (r1), accurate (r2), p1, p2
+      model: r1         # the default (fast); accurate (r2) is about 15 times slower on a laptop CPU

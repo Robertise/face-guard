@@ -1,12 +1,12 @@
 """Recognition stage: turn the aligned face into an embedding with one of the four models.
 
-The model is chosen by name in the pipeline config (``params: {model: r2}``). The presets
+The model is chosen by name in the pipeline config (``params: {model: r1}``). The presets
 ``fast`` (r1) and ``accurate`` (r2) are accepted too:
 
 ====  =========================================================  ==============================
 name  what it is                                                 file in the models folder
 ====  =========================================================  ==============================
-r1    our light MobileFaceNet-style model (fast on a laptop CPU)  ``r1.onnx``
+r1    our light MobileFaceNet-style model (the default)          ``r1.onnx``
 r2    our IResNet-50 model (more accurate)                        ``r2.onnx``
 p1    pretrained InsightFace buffalo_l (reference)                ``p1_buffalo_l.onnx``
 p2    pretrained AdaFace IR-101 (reference)                       ``p2_adaface_ir101.onnx``
@@ -41,8 +41,9 @@ MODEL_FILES = {
 }
 
 
-# Presets: the config can ask for "fast" or "accurate" instead of a model name. Which model each
-# preset means is decided by the Phase 3 evaluation rule and recorded here.
+# Presets: the config can ask for "fast" or "accurate" instead of a model name. The rule for the
+# default was fixed before training: the most accurate of our models that needs at most 80 ms per
+# face on one CPU thread. R2 does not meet it on a laptop, so the default is R1.
 ALIASES = {"fast": "r1", "accurate": "r2"}
 
 
@@ -76,7 +77,7 @@ class RecognitionStage:
         self,
         name: str = "recognition",
         *,
-        model: str = "r2",
+        model: str = "r1",
         models_dir: str | Path | None = None,
         threads: int = 1,
         embedder: Embedder | None = None,
