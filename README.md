@@ -18,6 +18,11 @@
 </tr>
 </table>
 
+<a href="docs/assets/demo.mp4"><img src="docs/assets/demo.webp" width="960" alt="A camera sees a face. Six checks run on every frame: find the face, liveness, head pose, light, embedding, compare. The app recognises an enrolled person. Adversarial glasses are then accepted as someone else, and the certified defense stops them."></a>
+
+**[Watch the full demo with sound (93 s)](docs/assets/demo.mp4)**<br>
+<sub>The person in the app and the voice are AI-generated (<a href="https://elevenlabs.io">elevenlabs.io</a>). The app, its boxes and its scores are real.</sub>
+
 [How it works](#how-it-works) · [Recognizers](#the-recognizers) · [Red team](#the-red-team-study) · [Run it](#run-it) · [Limits](#known-limits)
 
 </div>
@@ -104,7 +109,7 @@ Every experiment, with the rule written before each number: [EXPERIMENTS.md](doc
 Python 3.12 or newer. No GPU.
 
 ```bash
-git clone https://github.com/Robertise/Facial-Recognition.git faceguard
+git clone https://github.com/Robertise/face-guard.git faceguard
 cd faceguard
 pip install -e ".[app]"
 faceguard setup      # downloads the two MediaPipe files and checks their hashes
@@ -129,7 +134,7 @@ docker compose up --build      # http://127.0.0.1:7860
 
 ## Known limits
 
-- **Liveness is the weakest part.** On our webcam clips it catches phone videos (100%) and distant photos (100%), but only 84% of photos held close, and it accepts a real person who moves a lot only 74% of the time. The clips show one person and one phone. It was never tested against masks.
+- **Liveness is the weakest part.** On our webcam clips it refuses every phone video and every distant photo, but mostly because the face on the phone is small: 258 of 278 video frames only got "move closer". A video held close to the camera is almost untested. It refuses 84% of photos held close, and accepts a real person who moves a lot only 74% of the time. The clips show one person and one phone, and it was never tested against masks.
 - **The default recognizer needs light.** In near darkness strangers start to look alike to it, so the app refuses to recognise or enrol anyone there. The limit was set on photos darkened in software.
 - **Digital attacks only.** Printer colours cut the attack to 5%, so printed glasses were never tested against the defenses.
 - **Small red-team sample.** Two attackers, 75 frames per session: read each rate as ±5 to 8 points.

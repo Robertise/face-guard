@@ -78,6 +78,7 @@ results/redteam/_cache/
 grid_*.txt
 .claude/
 *.mp4
+!/docs/assets/demo.mp4
 # Model files. Anchored to the repo root, because src/faceguard/models/ is a real package.
 # `faceguard setup` downloads the MediaPipe files; our own small models are committed so a fresh clone
 # runs. r2.onnx (174 MB) is over GitHub's limit and stays local.
