@@ -23,7 +23,7 @@ app = ["faceguard[runtime]", "gradio>=6.0,<7"]
 train = ["faceguard[runtime]", "torch>=2.4", "torchvision>=0.19"]
 export = ["faceguard[train]", "onnx>=1.16"]
 redteam = ["faceguard[train]", "matplotlib>=3.8"]
-dev = ["pytest>=8.0", "ruff>=0.6"]
+dev = ["faceguard[app]", "pytest>=8.0", "ruff>=0.6"]
 
 [project.scripts]
 faceguard = "faceguard.cli:app"
@@ -35,9 +35,9 @@ packages = ["src/faceguard"]
 line-length = 100
 target-version = "py312"
 src = ["src", "tests"]
-# The legacy folders are retired phase by phase and are not linted.
+# Recorded data, documents and the training notebook are not linted.
 extend-exclude = [
-    "emotion", "utils", "results", "docs", "data", "scripts/train/vast_training.ipynb",
+    "results", "docs", "data", "scripts/train/vast_training.ipynb",
 ]
 
 [tool.ruff.lint]

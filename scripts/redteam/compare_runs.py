@@ -59,7 +59,11 @@ def main() -> int:
                 same = sum(a[col] == b[col] for a, b in pairs)
                 line.append(f"{col} same {same}/{len(pairs)}")
         for col in NUMERIC:
-            diffs = [abs(x - y) for a, b in pairs if (x := num(a.get(col))) is not None and (y := num(b.get(col))) is not None]
+            diffs = [
+                abs(x - y)
+                for a, b in pairs
+                if (x := num(a.get(col))) is not None and (y := num(b.get(col))) is not None
+            ]
             if diffs:
                 line.append(f"{col} |d| median {statistics.median(diffs):.4f} max {max(diffs):.4f}")
         print("  ".join(line))

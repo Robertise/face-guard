@@ -2,10 +2,13 @@
 
 import base64
 
-import cv2
 import numpy as np
+import pytest
 
-from faceguard.app import redteam_tab as tab
+cv2 = pytest.importorskip("cv2")
+pytest.importorskip("gradio")
+
+from faceguard.app import redteam_tab as tab  # noqa: E402
 
 
 def _result(kind="rejected", **extra):
@@ -91,13 +94,18 @@ def test_unconfigured_glasses_and_engine_errors_are_reported_not_raised():
     assert "Error" in text and "no weights" in text
 
 
-def test_build_with_a_failing_engine_shows_a_message():
+def test_building_the_tab_does_not_load_the_research_models():
     import gradio as gr
 
+    loaded = []
+
     def broken():
+        loaded.append(1)
         raise FileNotFoundError("checkpoint not found: checkpoints/method3_best.pth")
 
-    with gr.Blocks() as demo:
-        tab.build_redteam_tab(gr, broken)
-    texts = [str(getattr(b, "value", "")) for b in demo.blocks.values()]
-    assert any("not ready" in t and "method3_best" in t for t in texts)
+    with gr.Blocks():
+        handlers = tab.build_redteam_tab(gr, broken)
+    assert not loaded  # it can take a minute, so the app must not wait for it at startup
+
+    text = handlers.status()  # what the "Check setup" button shows
+    assert loaded and "not ready" in text and "method3_best" in text

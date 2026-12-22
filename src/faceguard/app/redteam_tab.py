@@ -128,7 +128,10 @@ def build_redteam_tab(gr: Any, engine_factory: Callable[[], Any]) -> RedTeamHand
         "This is a **research demo** against the coursework recogniser, not the production model. "
         "The glasses are pasted on in software; printed glasses reached only 5% (see the write-up)."
     )
-    note = gr.Markdown(handlers.status())
+    # Asking for the status builds the engine, which can take a minute the first time: not at startup.
+    note = gr.Markdown(
+        "Press **Check setup** to load the research models (up to a minute the first time)."
+    )
     state = gr.State(None)
     with gr.Row():
         glasses = gr.Radio(GLASSES, value="none", label="Glasses")

@@ -28,6 +28,7 @@ def test_flags_are_forwarded_unchanged(monkeypatch):
     def main():
         seen["argv"] = list(sys.argv)
 
+    pytest.importorskip("torch")
     import faceguard.redteam.attack.evaluate as evaluate
 
     monkeypatch.setattr(evaluate, "main", main)
@@ -40,6 +41,7 @@ def test_flags_are_forwarded_unchanged(monkeypatch):
 
 
 def test_help_goes_to_the_module(monkeypatch):
+    pytest.importorskip("torch")
     import faceguard.redteam.defense.band as band
 
     got = {}

@@ -42,7 +42,9 @@ def image_key(img: np.ndarray) -> str:
 
 
 def jpeg(img: np.ndarray, q: int) -> np.ndarray:
-    return cv2.imdecode(cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, q])[1], cv2.IMREAD_COLOR)
+    return cv2.imdecode(
+        cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, q])[1], cv2.IMREAD_COLOR
+    )
 
 
 def main() -> None:
@@ -57,7 +59,10 @@ def main() -> None:
     if not hasattr(mp, "solutions"):
         raise SystemExit(f"mediapipe {mp.__version__} has no FaceMesh solution; install 0.10.21")
     mesh = mp.solutions.face_mesh.FaceMesh(
-        static_image_mode=True, max_num_faces=1, refine_landmarks=False, min_detection_confidence=0.5
+        static_image_mode=True,
+        max_num_faces=1,
+        refine_landmarks=False,
+        min_detection_confidence=0.5,
     )
 
     def eyes(img: np.ndarray):
@@ -66,7 +71,10 @@ def main() -> None:
         if not res.multi_face_landmarks:
             return None
         lm = res.multi_face_landmarks[0].landmark
-        return [np.mean([[lm[i].x * w, lm[i].y * h] for i in ids], axis=0).tolist() for ids in (LEFT_EYE, RIGHT_EYE)]
+        return [
+            np.mean([[lm[i].x * w, lm[i].y * h] for i in ids], axis=0).tolist()
+            for ids in (LEFT_EYE, RIGHT_EYE)
+        ]
 
     cache: dict = json.loads(args.out.read_text(encoding="utf-8")) if args.out.is_file() else {}
     files = sorted(p for d in args.folders for p in d.rglob("*") if p.suffix.lower() in IMG_EXT)
@@ -82,7 +90,10 @@ def main() -> None:
             print(f"{n}/{len(files)} images")
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(cache), encoding="utf-8")
-    print(f"{len(files)} images, {len(cache)} cache entries -> {args.out} (mediapipe {mp.__version__})")
+    print(
+        f"{len(files)} images, {len(cache)} cache entries -> {args.out} "
+        f"(mediapipe {mp.__version__})"
+    )
 
 
 if __name__ == "__main__":
