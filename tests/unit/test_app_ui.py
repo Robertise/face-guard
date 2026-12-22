@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 
+import numpy as np
 import pytest
 
 os.environ.setdefault("GRADIO_ANALYTICS_ENABLED", "False")
@@ -18,6 +19,7 @@ PIL = pytest.importorskip("PIL")
 
 from test_app_service import ADA, BOB, face, make_service  # noqa: E402
 
+from faceguard.app.draw import ORANGE  # noqa: E402
 from faceguard.app.ui import build_ui  # noqa: E402
 
 
@@ -73,3 +75,43 @@ def test_the_enrol_buttons_say_what_to_do_when_pressed_out_of_order(client):
     assert "Start" in api.predict(photo(client[2], "x", ADA), api_name="/enroll_photo")[1]
     assert "Nothing to save" in api.predict(api_name="/enroll_finish")[0]
     assert "name" in api.predict("   ", api_name="/enroll_start")
+
+
+def camera_handler(service, name):
+    """The function behind a camera stream; the API client cannot play a stream."""
+    demo = build_ui(service)
+    return next(f.fn for f in demo.fns.values() if f.name == name)
+
+
+def test_camera_frames_are_unmirrored_before_the_pipeline_sees_them(monkeypatch):
+    service, *_ = make_service()
+    # What the browser sends: the mirrored view. Its left half is red, so in the room red is on
+    # the right.
+    sent = np.zeros((112, 112, 3), np.uint8)
+    sent[:, :56, 0] = 200
+    sent[:, 56:, 2] = 200
+    seen = []
+    process = service.process
+    monkeypatch.setattr(service, "process", lambda im, **kw: seen.append(im) or process(im, **kw))
+
+    shown, _ = camera_handler(service, "recognize_frame")(sent)
+    assert seen[-1][0, -1].tolist() == [0, 0, 200]  # BGR red, now on the right
+    # The user still sees the mirrored picture, with the box moved to match: x 10 becomes 42.
+    assert shown[-1, 0].tolist() == [200, 0, 0] and shown[-1, -1].tolist() == [0, 0, 200]
+    assert shown[40, 42].tolist() == list(ORANGE) and shown[40, 10].tolist() == [200, 0, 0]
+
+    camera_handler(service, "recognize_photo")(sent)
+    assert seen[-1][0, 0].tolist() == [0, 0, 200]  # an uploaded photo is used as it is
+
+
+def test_the_running_camera_does_not_wipe_the_saved_message():
+    service, *_ = make_service()
+    feed, finish = (camera_handler(service, n) for n in ("enroll_frame", "enroll_finish"))
+    session = service.start_enrollment("Ada")
+    picture = face(ADA)[:, :, ::-1]
+    _, progress, session = feed(picture, session)
+    assert "✅ front" in progress
+    session, saved, _ = finish(session)
+    assert "Saved Ada" in saved and session is None
+    _, update, _ = feed(picture, session)  # the camera is still on
+    assert update == gradio.skip()

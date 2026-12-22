@@ -19,12 +19,22 @@ _COLOURS = {
     "turn": ORANGE,
     "too_dark": ORANGE,
     "empty_gallery": ORANGE,
+    "captured": GREEN,  # enrolment: this view was just saved
+    "next_view": ORANGE,  # enrolment: waiting for another head pose
 }
 
 
 def colour_for(status: str) -> tuple[int, int, int]:
     """RGB colour for a report status."""
     return _COLOURS.get(status, GREY)
+
+
+def mirror_box(box: list[int] | tuple | None, width: int) -> list[int] | None:
+    """The same box on the left-right mirrored picture of this width."""
+    if box is None:
+        return None
+    x, y, w, h = (int(v) for v in box)
+    return [width - x - w, y, w, h]
 
 
 def annotate(image_rgb: np.ndarray, box: list[int] | tuple | None, status: str, text: str):

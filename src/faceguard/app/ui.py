@@ -20,7 +20,7 @@ from __future__ import annotations
 import numpy as np
 
 from faceguard.app import render
-from faceguard.app.draw import annotate
+from faceguard.app.draw import annotate, mirror_box
 from faceguard.app.service import FaceGuardService, FrameReport, ServiceError
 from faceguard.pose import instruction_for
 from faceguard.store import StoreError
@@ -44,8 +44,23 @@ def _bgr(image: np.ndarray) -> np.ndarray:
     return np.ascontiguousarray(image[:, :, :3][:, :, ::-1])
 
 
-def _picture(image: np.ndarray, report: FrameReport) -> np.ndarray:
-    return annotate(image[:, :, :3], report.box, report.status, report.label)
+def _unmirrored(image: np.ndarray) -> np.ndarray:
+    """Undo the mirror of the camera preview.
+
+    Gradio shows the webcam like a mirror, which is what people expect, and sends that mirrored
+    picture to the server. Left and right would then be swapped for the head pose: somebody told
+    to turn left, and who does, would be seen turning right.
+    """
+    return image[:, ::-1]
+
+
+def _picture(
+    image: np.ndarray, report: FrameReport, badge: tuple[str, str] | None = None, mirrored=False
+) -> np.ndarray:
+    """The picture as the user sees it, with the box and a label (the report's own by default)."""
+    box = mirror_box(report.box, image.shape[1]) if mirrored else report.box
+    status, label = badge or (report.status, report.label)
+    return annotate(image[:, :, :3], box, status, label)
 
 
 def build_ui(service: FaceGuardService, redteam_engine=None):
@@ -63,8 +78,9 @@ def build_ui(service: FaceGuardService, redteam_engine=None):
     def recognize_frame(image):
         if image is None:
             return None, ""
-        report = service.process(_bgr(image))
-        return _picture(image, report), render.status_markdown(report, service.threshold)
+        report = service.process(_bgr(_unmirrored(image)))
+        text = render.status_markdown(report, service.threshold)
+        return _picture(image, report, mirrored=True), text
 
     def recognize_photo(image):
         if image is None:
@@ -87,11 +103,15 @@ def build_ui(service: FaceGuardService, redteam_engine=None):
 
     def _enroll(image, session, live):
         if session is None:
-            return image, "Type a name and press **Start** first.", session
+            # The camera keeps running after "Finish": leave the message alone, or the next frame
+            # would wipe "Saved Ada" before anyone can read it.
+            hint = gr.skip() if live else "Type a name and press **Start** first."
+            return image, hint, session
         if image is None:
             return None, render.progress_markdown(None), session
-        step = session.feed(_bgr(image), live=live)
-        return _picture(image, step.report), render.progress_markdown(step, session.poses), session
+        step = session.feed(_bgr(_unmirrored(image) if live else image), live=live)
+        picture = _picture(image, step.report, render.enroll_badge(step), mirrored=live)
+        return picture, render.progress_markdown(step, session.poses), session
 
     def enroll_frame(image, session):
         return _enroll(image, session, True)

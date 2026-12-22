@@ -104,6 +104,25 @@ def _summary(name: str, report: FrameReport) -> str:
     return str(result)
 
 
+def enroll_badge(step: EnrollStep) -> tuple[str, str]:
+    """Colour status and text for the box while enrolling.
+
+    The recognition label ("nobody enrolled", "unknown 0.05") says nothing useful to a person who
+    is adding themselves, so once the face can be read the box says what happens to this view.
+    A face that already belongs to somebody keeps its recognition label: that is the problem.
+    """
+    report = step.report
+    if report.embedding is None or report.status == "accepted":
+        return report.status, report.label
+    if step.just_captured:
+        return "captured", f"captured: {step.just_captured}"
+    if step.complete:
+        return "captured", "all views captured"
+    if not getattr(report.results.get("lighting"), "can_enrol", True):
+        return "too_dark", "more light needed"
+    return "next_view", f"next: {step.remaining[0]}"
+
+
 def progress_markdown(step: EnrollStep | None, poses: tuple[str, ...] = POSE_BINS) -> str:
     if step is None:
         return "Type a name and press **Start**."

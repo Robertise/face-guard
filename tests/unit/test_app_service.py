@@ -6,7 +6,8 @@ import numpy as np
 import pytest
 
 from faceguard.app.config import AppConfig, AppConfigError, load_app_config
-from faceguard.app.draw import GREEN, GREY, RED, annotate, colour_for
+from faceguard.app.draw import GREEN, GREY, ORANGE, RED, annotate, colour_for, mirror_box
+from faceguard.app.render import enroll_badge
 from faceguard.app.service import (
     LOG_EVERY_S,
     FaceGuardService,
@@ -355,6 +356,31 @@ def test_only_configured_poses_are_collected():
 # ── Deleting and re-enrolling ──────────────────────────────────────────────────────────────
 
 
+def test_the_box_says_what_happens_to_each_view_while_enrolling():
+    service, *_ = make_service(poses=("front", "left", "left"))
+    session = service.start_enrollment("Ada")
+    first = enroll_badge(session.feed(face(ADA, 0)))
+    assert first == ("captured", "captured: front")
+    assert colour_for(first[0]) == GREEN
+    session.feed(face(ADA, 1))
+    waiting = enroll_badge(session.feed(face(ADA, 2)))  # the left view again
+    assert waiting == ("next_view", "next: right")
+    assert colour_for(waiting[0]) == ORANGE
+
+
+def test_the_enrolment_box_keeps_the_name_of_a_face_that_is_already_taken():
+    service, *_ = make_service()
+    enrol(service, "Ada", ADA)
+    status, label = enroll_badge(service.start_enrollment("Eve").feed(face(ADA, 9)))
+    assert status == "accepted"
+    assert label.startswith("Ada ")
+
+
+def test_the_enrolment_box_shows_a_refusal_as_it_is():
+    service, *_ = make_service(states=("Fake",))
+    assert enroll_badge(service.start_enrollment("Ada").feed(face(ADA))) == ("spoof", "NOT LIVE")
+
+
 def test_deleting_a_person_takes_effect_at_once():
     service, *_ = make_service()
     enrol(service, "Ada", ADA)
@@ -454,6 +480,12 @@ def grey_face(level, spread=0):
     return image
 
 
+def test_mirroring_a_box_twice_gives_it_back():
+    assert mirror_box([10, 5, 60, 40], 112) == [42, 5, 60, 40]
+    assert mirror_box(mirror_box([10, 5, 60, 40], 112), 112) == [10, 5, 60, 40]
+    assert mirror_box(None, 112) is None
+
+
 def test_nobody_is_recognised_in_the_dark():
     service = lit_service()
     session = service.start_enrollment("Ada")
@@ -473,6 +505,7 @@ def test_dim_light_may_recognise_but_not_enrol():
     session = service.start_enrollment("Ada")
     step = session.feed(grey_face(90))  # above the limit to recognise, below the one to enrol
     assert step.just_captured is None and "More light" in step.message
+    assert enroll_badge(step) == ("too_dark", "more light needed")
     assert not step.can_finish
     assert session.feed(grey_face(130)).just_captured == "front"
     session.finish()
