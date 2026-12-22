@@ -1,0 +1,71 @@
+{
+  "model": "r1",
+  "threshold": 0.48,
+  "pairs": 1000,
+  "refuse_p95": 80.0,
+  "enrol_p95": 100.0,
+  "normal_photos_refused": {
+    "to_enrol": 0.0010729613733905241,
+    "to_recognise": 0.0
+  },
+  "same_light": {
+    "1.0": {
+      "strangers_accepted": 0.0,
+      "same_person_accepted": 0.886,
+      "strangers_accepted_with_gate": 0,
+      "strangers_passing_gate": 499
+    },
+    "0.5": {
+      "strangers_accepted": 0.0,
+      "same_person_accepted": 0.828,
+      "strangers_accepted_with_gate": 0,
+      "strangers_passing_gate": 480
+    },
+    "0.3": {
+      "strangers_accepted": 0.0,
+      "same_person_accepted": 0.776,
+      "strangers_accepted_with_gate": 0,
+      "strangers_passing_gate": 349
+    },
+    "0.2": {
+      "strangers_accepted": 0.006,
+      "same_person_accepted": 0.716,
+      "strangers_accepted_with_gate": 0,
+      "strangers_passing_gate": 87
+    },
+    "0.15": {
+      "strangers_accepted": 0.034,
+      "same_person_accepted": 0.668,
+      "strangers_accepted_with_gate": 0,
+      "strangers_passing_gate": 10
+    },
+    "0.12": {
+      "strangers_accepted": 0.088,
+      "same_person_accepted": 0.62,
+      "strangers_accepted_with_gate": 0,
+      "strangers_passing_gate": 0
+    },
+    "0.08": {
+      "strangers_accepted": 0.362,
+      "same_person_accepted": 0.63,
+      "strangers_accepted_with_gate": 0,
+      "strangers_passing_gate": 0
+    },
+    "0.05": {
+      "strangers_accepted": 0.842,
+      "same_person_accepted": 0.862,
+      "strangers_accepted_with_gate": 0,
+      "strangers_passing_gate": 0
+    }
+  },
+  "all_combinations": {
+    "no_gate": {
+      "strangers_accepted": 2270,
+      "stranger_pairs": 32000
+    },
+    "gate": {
+      "strangers_accepted": 0,
+      "stranger_pairs": 6695
+    }
+  }
+}

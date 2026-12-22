@@ -44,7 +44,9 @@ MESSAGES = {
     "extreme_pose": "Turn your head towards the camera.",
     "pose_unreliable": "Face not clear enough to measure the head angle.",
     "pose_failed": "Face not clear enough to measure the head angle.",
+    "too_dark": "Too dark to tell people apart. Turn on a light or face a window.",
 }
+MORE_LIGHT = "More light is needed to enrol. Turn on a light or face a window."
 _STATUS_OF_STOP = {
     "no_face": "no_face",
     "no_landmarks": "no_face",
@@ -55,6 +57,7 @@ _STATUS_OF_STOP = {
     "extreme_pose": "turn",
     "pose_unreliable": "turn",
     "pose_failed": "turn",
+    "too_dark": "too_dark",
 }
 LOG_EVERY_S = 5.0  # a stream does not write a log line for every frame
 
@@ -97,6 +100,7 @@ class FrameReport:
             "move_closer": "move closer",
             "move_back": "move back",
             "turn": "face the camera",
+            "too_dark": "too dark",
             "empty_gallery": "nobody enrolled",
         }.get(self.status, self.status)
 
@@ -240,7 +244,8 @@ class FaceGuardService:
         return report
 
     def _maybe_log(self, report: FrameReport, t: float) -> None:
-        if report.status in {"no_face", "checking", "move_closer", "move_back", "turn"}:
+        waiting = {"no_face", "checking", "move_closer", "move_back", "turn", "too_dark"}
+        if report.status in waiting:
             return
         person = report.match.label if report.match and report.match.accepted else None
         key = (person, report.status)
@@ -335,8 +340,8 @@ class EnrollSession:
 
     Nothing is written to the database until :meth:`finish`, so closing the page half way leaves
     no half-enrolled person behind. A frame counts when the face is found, the liveness check
-    says live (for camera frames), the head shows a pose still missing, and the face does not
-    already belong to somebody else.
+    says live (for camera frames), there is enough light, the head shows a pose still missing, and
+    the face does not already belong to somebody else.
     """
 
     def __init__(self, service: FaceGuardService, name: str) -> None:
@@ -368,7 +373,9 @@ class EnrollSession:
             clash = self._clash(report)
             pose_result = report.results.get("headpose")
             pose_bin = getattr(pose_result, "pose_bin", None)
-            if clash is not None:
+            if not getattr(report.results.get("lighting"), "can_enrol", True):
+                message = MORE_LIGHT
+            elif clash is not None:
                 message = f"This face is already enrolled as {clash}."
             elif pose_bin is None:
                 message = self._ask_for_next()

@@ -13,6 +13,7 @@ from faceguard.store import Event, Person, Store
 RESULT_FILES = (
     ("Recognition (LFW, CFP-FP, AgeDB-30, speed)", "results/recognition/eval/table.md"),
     ("Lighting (faces made too dark or too bright)", "results/lighting/eval/table.md"),
+    ("Strangers in the dark, with and without the gate", "results/lighting/dark_gate/table.md"),
     ("Pipeline speed", "results/bench/bench.md"),
 )
 

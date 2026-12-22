@@ -17,6 +17,7 @@ _COLOURS = {
     "move_closer": ORANGE,
     "move_back": ORANGE,
     "turn": ORANGE,
+    "too_dark": ORANGE,
     "empty_gallery": ORANGE,
 }
 

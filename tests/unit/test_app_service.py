@@ -17,6 +17,7 @@ from faceguard.liveness import GateStatus
 from faceguard.pose import Pose
 from faceguard.stages.frontend import FaceBox, FrontEndResult
 from faceguard.stages.headpose import HeadPoseResult
+from faceguard.stages.lighting import LightingStage
 from faceguard.stages.liveness import LivenessResult
 from faceguard.stages.recognition import RecognitionStage
 from faceguard.store import Store
@@ -383,7 +384,8 @@ def test_reembed_makes_templates_for_the_new_model_from_stored_crops():
 
 
 def test_config_defaults_and_a_full_file(tmp_path):
-    assert load_app_config(tmp_path / "missing.yaml" if False else None).threshold == 0.30
+    default = load_app_config(None)  # configs/app.yaml: one threshold per model we ship
+    assert default.threshold_for("r1") == 0.48 and default.threshold_for("r2") == 0.36
     path = tmp_path / "app.yaml"
     path.write_text(
         "threshold: 0.4\nthresholds: {p1: 0.28}\nmodels_dir: m\n"
@@ -436,3 +438,42 @@ def test_annotate_draws_in_the_status_colour_and_leaves_the_input_alone():
     assert tuple(out[80, 140]) == GREEN  # on the top edge of the box
     assert np.array_equal(annotate(picture, None, "accepted", "x"), picture)
     assert colour_for("spoof") == RED and colour_for("whatever") == GREY
+
+
+def lit_service(threshold=0.5):
+    """A service with the real lighting stage; the pose comes from the stand-in."""
+    stages = [FakeFront(), FakePose(), LightingStage()]
+    stages.append(RecognitionStage(model="r1", embedder=colour_embedder))
+    return FaceGuardService(Pipeline(stages), Store(), AppConfig(threshold=threshold), Clock())
+
+
+def grey_face(level, spread=0):
+    """A flat face, with a bright stripe down the middle when ``spread`` is given."""
+    image = np.full((112, 112, 3), level, np.uint8)
+    image[:, 50:62] += np.uint8(spread)
+    return image
+
+
+def test_nobody_is_recognised_in_the_dark():
+    service = lit_service()
+    session = service.start_enrollment("Ada")
+    assert session.feed(grey_face(130)).just_captured == "front"
+    session.finish()
+    assert service.process(grey_face(130)).status == "accepted"
+
+    # The same colour in the dark would match perfectly; the run must stop before that.
+    report = service.process(grey_face(40))
+    assert report.status == "too_dark" and report.match is None and report.embedding is None
+    assert "Too dark" in report.message and report.label == "too dark"
+    assert service.store.recent_events()[0].outcome == "accepted"  # the dark frame is not logged
+
+
+def test_dim_light_may_recognise_but_not_enrol():
+    service = lit_service()
+    session = service.start_enrollment("Ada")
+    step = session.feed(grey_face(90))  # above the limit to recognise, below the one to enrol
+    assert step.just_captured is None and "More light" in step.message
+    assert not step.can_finish
+    assert session.feed(grey_face(130)).just_captured == "front"
+    session.finish()
+    assert service.process(grey_face(90)).status == "accepted"

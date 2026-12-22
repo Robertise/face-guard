@@ -33,6 +33,12 @@ class Thresholds:
     dark_median: float = 60.0
     bright_median: float = 200.0
     bright_clip: float = 0.25  # this many near-white pixels also count as too bright
+    # Below these the picture holds so little light that the recognizer sees noise, and noise looks
+    # the same on every face: strangers start to match. They use the *bright* end of the face (95th
+    # percentile: highlights, eyes, teeth), which says more about the light and less about the skin
+    # than the median does.
+    refuse_p95: float = 80.0  # never recognise below this
+    enrol_p95: float = 100.0  # never enrol below this
 
 
 def luma(image: np.ndarray) -> np.ndarray:
@@ -58,6 +64,16 @@ def measure(image: np.ndarray) -> LightingStats:
         low_clip=float((y < 8).mean()),
         high_clip=float((y > 247).mean()),
     )
+
+
+def too_dark(stats: LightingStats, thresholds: Thresholds = Thresholds()) -> bool:
+    """Too little light to tell people apart at all."""
+    return stats.p95 < thresholds.refuse_p95
+
+
+def can_enrol(stats: LightingStats, thresholds: Thresholds = Thresholds()) -> bool:
+    """Enough light to keep this photo as the reference others are compared with."""
+    return stats.p95 >= thresholds.enrol_p95
 
 
 def classify(stats: LightingStats, thresholds: Thresholds = Thresholds()) -> str:

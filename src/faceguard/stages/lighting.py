@@ -1,8 +1,14 @@
-"""Lighting stage: brighten a face that is too dark, or tone down one that is too bright.
+"""Lighting stage: refuse a face in the dark, and optionally correct a badly lit one.
 
-It looks at the aligned crop from the front-end. A normally lit face is passed on untouched (the
-stage reports ``applied=False`` and no new image). A badly exposed one is corrected with the chosen
-method and the corrected crop goes to recognition and emotion (see :mod:`faceguard.core.crops`).
+**Refusing.** In very little light the camera sees mostly noise, and the recognizer gives every
+noisy face nearly the same embedding: with both photos taken in the dark, up to 84% of strangers
+matched each other (``results/lighting/dark_gate``). So the stage stops the run with ``too_dark``
+before recognition, and marks light that is good enough to recognise but not to enrol.
+
+**Correcting.** It looks at the aligned crop from the front-end. A normally lit face is passed on
+untouched (the stage reports ``applied=False`` and no new image). A badly exposed one is corrected
+with the chosen method and the corrected crop goes to recognition and emotion (see
+:mod:`faceguard.core.crops`).
 Liveness runs earlier on the original frame and never sees the correction.
 
 Methods (``faceguard eval lighting`` measures them on faces made too dark or too bright):
@@ -16,12 +22,11 @@ Methods (``faceguard eval lighting`` measures them on faces made too dark or too
 ``auto``       the method the evaluation picked: ``none`` (see below)
 =============  ===========================================================================
 
-Why ``auto`` is ``none``: on 1,000 LFW pairs the pretrained P1 recognizer lost at most 1.6 points
-of accuracy when faces were made 20 times darker (3.2 when 8 times brighter), and none of the four
-methods beat "do nothing" on average (``results/lighting/eval_dev_p1``). The fixed rule
-(``pick_method``) therefore ships ``none``: the stage still reports ``dark``/``bright`` so the app
-can ask for better light, without altering the face. The choice is made again for R1 and R2
-once they are trained.
+Why ``auto`` is ``none``: a fixed rule (``pick_method``) ships a method only if it beats "do
+nothing" by at least one point on badly lit faces. None does, for the pretrained P1
+(``results/lighting/eval_dev_p1``) or for our R1 (``results/lighting/eval``). For R1 every method
+makes dark faces *worse*: brightening also amplifies the noise. The stage still reports
+``dark``/``bright``, so the app can ask for better light, which is what helps.
 """
 
 from __future__ import annotations
@@ -37,7 +42,15 @@ from faceguard import assets
 from faceguard.core.registry import REGISTRY
 from faceguard.core.stage import StageOutput
 from faceguard.core.types import Context
-from faceguard.lighting import METHODS, LightingStats, Thresholds, classify, measure
+from faceguard.lighting import (
+    METHODS,
+    LightingStats,
+    Thresholds,
+    can_enrol,
+    classify,
+    measure,
+    too_dark,
+)
 
 MODEL_FILE = "lighting.onnx"
 CHOICES = ("auto", "none", *METHODS, "zerodce")
@@ -54,6 +67,7 @@ class LightingResult:
     before: LightingStats
     after: LightingStats | None
     image: np.ndarray | None
+    can_enrol: bool = True  # enough light to keep this face as somebody's reference photo
 
 
 class OnnxEnhancer:
@@ -119,9 +133,12 @@ class LightingStage:
         rgb = np.ascontiguousarray(front.aligned[:, :, ::-1])
         before = measure(rgb)
         condition = classify(before, self.thresholds)
-        if condition == "normal" or self.method == "none":
+        enrol = can_enrol(before, self.thresholds)
+        stop = "too_dark" if too_dark(before, self.thresholds) else None
+        if stop or condition == "normal" or self.method == "none":
             return StageOutput(
-                result=LightingResult(condition, False, None, before, None, image=None)
+                result=LightingResult(condition, False, None, before, None, None, enrol),
+                stop=stop,
             )
         fixed = self._fix(rgb)
         return StageOutput(
@@ -132,6 +149,7 @@ class LightingStage:
                 before=before,
                 after=measure(fixed),
                 image=np.ascontiguousarray(fixed[:, :, ::-1]),
+                can_enrol=enrol,
             )
         )
 

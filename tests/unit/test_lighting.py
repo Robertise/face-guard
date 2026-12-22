@@ -12,15 +12,19 @@ from faceguard.lighting import (
     LightingStats,
     Thresholds,
     auto_gamma,
+    can_enrol,
     clahe,
     classify,
     degrade,
     gamma_then_clahe,
     measure,
+    too_dark,
 )
 from faceguard.lighting.stats import face_area, luma
 from faceguard.stages.frontend import FaceBox, FrontEndResult
 from faceguard.stages.lighting import LightingStage, build_lighting
+
+NO_GATE = Thresholds(refuse_p95=0.0)  # look at the correction alone, however dark the face is
 
 
 def face(level: int = 130, seed: int = 0) -> np.ndarray:
@@ -180,12 +184,35 @@ def test_normal_light_is_passed_through_untouched():
 
 def test_dark_face_is_corrected_and_returned_as_bgr():
     rgb = degrade(face(130), 0.1)
-    out = LightingStage(method="gamma").run(make_ctx(rgb[:, :, ::-1].copy()))
+    stage = LightingStage(method="gamma", thresholds=NO_GATE)
+    out = stage.run(make_ctx(rgb[:, :, ::-1].copy()))
     result = out.result
     assert result.condition == "dark" and result.applied and result.method == "gamma"
     assert result.after.median > result.before.median + 40
     # the image is BGR: reversing it gives the RGB correction
     assert np.array_equal(result.image[:, :, ::-1], auto_gamma(rgb))
+
+
+def test_a_face_in_the_dark_stops_the_run_before_recognition():
+    dark = LightingStage().run(make_ctx(degrade(face(130), 0.05)[:, :, ::-1].copy()))
+    assert dark.stop == "too_dark" and not dark.result.can_enrol
+    normal = LightingStage().run(make_ctx(face(130)[:, :, ::-1].copy()))
+    assert normal.stop is None and normal.result.can_enrol
+    # a correction method does not reopen the door: noise stays noise when it is brightened
+    fixed = LightingStage(method="gamma").run(make_ctx(degrade(face(130), 0.05)[:, :, ::-1].copy()))
+    assert fixed.stop == "too_dark" and fixed.result.image is None
+
+
+def test_the_light_gate_reads_the_bright_end_of_the_face():
+    limits = Thresholds()
+    # a dark-skinned face in good light: low median, but bright highlights
+    stats = LightingStats(median=45.0, p5=15.0, p95=140.0, low_clip=0.0, high_clip=0.0)
+    assert not too_dark(stats, limits) and can_enrol(stats, limits)
+    dim = LightingStats(median=60.0, p5=30.0, p95=90.0, low_clip=0.0, high_clip=0.0)
+    assert not too_dark(dim, limits) and not can_enrol(dim, limits)  # may recognise, not enrol
+    assert too_dark(LightingStats(40.0, 20.0, 79.9, 0.0, 0.0), limits)
+    assert not too_dark(LightingStats(40.0, 20.0, 80.0, 0.0, 0.0), limits)
+    assert can_enrol(LightingStats(40.0, 20.0, 100.0, 0.0, 0.0), limits)
 
 
 def test_method_none_never_changes_anything():
@@ -201,7 +228,7 @@ def test_zerodce_method_uses_the_given_enhancer():
         calls.append(rgb.shape)
         return np.full_like(rgb, 111)
 
-    stage = LightingStage(method="zerodce", enhancer=fake)
+    stage = LightingStage(method="zerodce", enhancer=fake, thresholds=NO_GATE)
     out = stage.run(make_ctx(degrade(face(), 0.1)[:, :, ::-1].copy()))
     assert calls == [(112, 112, 3)] and (out.result.image == 111).all()
 
