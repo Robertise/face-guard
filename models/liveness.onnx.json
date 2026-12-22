@@ -1,0 +1,10 @@
+{
+  "checkpoint": "liveness_best.pth",
+  "checkpoint_sha256": "4eb986d851871b256d1b8994312f3d33b1afd40a7450e591ee8088873d3fc604",
+  "onnx_sha256": "a92ea69e661c0a22e69aa75351b4fe63b8ea63efd1e1033da938d8df51a1f0d5",
+  "torch": "2.16.0+cu132",
+  "opset": 17,
+  "inputs_checked": 200,
+  "max_logit_diff": 1.6689300537109375e-05,
+  "max_p_live_diff": 5.024328100955433e-06
+}
