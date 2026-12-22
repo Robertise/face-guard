@@ -1,218 +1,145 @@
 <div align="center">
 
-# Face Anti-Spoofing & Red-Teaming
+# FaceGuard
 
-**A real-time spoof detector trained from scratch, and a red-team study of the face recognizer behind it.**
+**A face recognition system built and trained from scratch, and a red-team study that breaks one and then defends it.**
 
-![Python](https://img.shields.io/badge/Python-3.10–3.12-3776AB?logo=python&logoColor=white)
-![PyTorch](https://img.shields.io/badge/PyTorch-EE4C2C?logo=pytorch&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-WebSocket-009688?logo=fastapi&logoColor=white)
-![pytest](https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white)
-
-<br>
-
-<img src="docs/assets/liveness_demo.gif" width="860" alt="A live face is accepted; a photo and a video replayed on a phone are rejected">
-
-<sub>A recorded webcam session scored by MultiFTNet, then passed through the app's smoothing and distance gate (captured at 5 fps, played at 2×).</sub>
-
-<br><br>
+![Python](https://img.shields.io/badge/Python-3.12+-3776AB?logo=python&logoColor=white)
+![PyTorch](https://img.shields.io/badge/training-PyTorch-EE4C2C?logo=pytorch&logoColor=white)
+![ONNX Runtime](https://img.shields.io/badge/runtime-ONNX%20on%20CPU-005CED?logo=onnx&logoColor=white)
+![License](https://img.shields.io/badge/code-MIT-3B6D1F)
 
 <table>
 <tr>
-<td align="center" width="25%"><h2>0.983</h2>AUC<br><sub>CelebA-Spoof test, 66k images</sub></td>
-<td align="center" width="25%"><h2>6.1%</h2>EER<br><sub>trained from scratch</sub></td>
-<td align="center" width="25%"><h2>6.6 ms</h2>per face on CPU<br><sub>0.45 M parameters</sub></td>
-<td align="center" width="25%"><h2>0%</h2>impersonation<br><sub>under the certified defense</sub></td>
+<td align="center" width="25%"><h2>99.2%</h2>LFW accuracy<br><sub>1.2 M weights, trained from scratch</sub></td>
+<td align="center" width="25%"><h2>20 ms</h2>per face<br><sub>one laptop CPU core, no GPU</sub></td>
+<td align="center" width="25%"><h2>87% → 0%</h2>impersonation<br><sub>adversarial glasses, certified defense</sub></td>
+<td align="center" width="25%"><h2>0 / 450</h2>transferred attacks<br><sub>old attacks on the new recognizer</sub></td>
 </tr>
 </table>
 
-[Spoof detector](#spoof-detector) · [Real-time inference](#real-time-inference) · [Red-teaming](#red-teaming-the-recognizer) · [Quickstart](#quickstart)
+[How it works](#how-it-works) · [Recognizers](#the-recognizers) · [Red team](#the-red-team-study) · [Run it](#run-it) · [Limits](#known-limits)
 
 </div>
 
 <br>
 
----
+## How it works
+
+<p align="center"><img src="docs/assets/flow_pipeline.svg" width="960" alt="Every frame goes through face front-end, liveness, pose and light, recognition and match. A phone replay is stopped at liveness, a stranger ends as unknown, an enrolled person is accepted."></p>
+
+- **Six small stages, one YAML file.** Each stage is tested, timed and swapped on its own.
+- **Liveness runs first.** A photo of an enrolled person is refused before it is compared with anyone.
+- **Everything stays on the machine.** Faces live in a local SQLite file and are deleted with one click.
+
+Design and reasons: [ARCHITECTURE.md](docs/ARCHITECTURE.md)
 
 <br>
 
-## Spoof detector
+## The recognizers
 
-<p align="center"><img src="docs/assets/flow_training.svg" width="900" alt="Training pipeline"></p>
+<p align="center"><img src="docs/assets/flow_recognizer.svg" width="960" alt="CASIA-WebFace, overlap audit, two networks trained from random weights, ONNX export, LFW scores"></p>
 
-<br>
-
-| Model | Init | Params | AUC | EER | BPCER @ APCER 1% |
+| | LFW | CFP-FP<br><sub>side views</sub> | AgeDB-30<br><sub>years apart</sub> | LFW, raw photos<br><sub>through the whole app path</sub> | CPU, 1 thread |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| **MultiFTNet** (MiniFASNetV2SE + Fourier) | scratch | 0.68 M | **0.983** | 6.13% | 25.0% |
-| MobileNetV3-Large + Fourier (reference) | ImageNet | 3.22 M | 0.980 | 5.76% | 14.1% |
+| **R1**, 1.2 M weights (default) | 99.17 | 93.63 | 92.50 | 98.32 | **20 ms** |
+| **R2**, 43.6 M weights | 99.28 | 96.43 | 93.58 | 98.30 | 338 ms |
+| Pretrained buffalo_l (reference) | 99.80 | 99.24 | 98.12 | 98.97 | – |
+| Coursework recognizer (before) | – | – | – | 92.63 | – |
 
-<sub>Official CelebA-Spoof test split: 66,643 images of subjects never seen in training.</sub>
+- **The test sets were cleaned first.** 175 training people who also appear in LFW, CFP-FP or AgeDB were found by face similarity and removed before training.
+- **The default was chosen by a rule written before training:** the most accurate model under 80 ms per face. The small one won.
+- **The pretrained model is still better.** It saw far more people, and it is not licensed for commercial use, so it is only a yardstick here.
 
-- The from-scratch model matches the fine-tuned reference in AUC with **4.8× fewer parameters**. The reference is better at the strictest operating point.
-- The benchmark threshold did not transfer to the webcam, so the operating threshold is calibrated on webcam data.
-
-<details>
-<summary><b>ROC curve and training setup</b></summary>
-<br>
-<p align="center"><img src="docs/assets/fas_roc.png" width="420" alt="ROC curve on the CelebA-Spoof test split"></p>
-
-- **Data:** 46 of 93 CelebA-Spoof shards (241,424 images: 79,522 live, 161,902 spoof). A weighted sampler balances the live class.
-- **Input:** MediaPipe box rescaled to match the dataset crop (fitted on 2,000 live images, 99.7% detection), resized to 80×80.
-- **Training:** AdamW, learning rate 1e-3, weight decay 5e-4, cosine schedule, batch 256, 30 epochs, seed 42.
-- **Loss:** 0.5 × cross-entropy + 0.5 × MSE between the Fourier branch output and the input's log-magnitude spectrum.
-- **Metrics:** ISO/IEC 30107-3 (APCER, BPCER, ACER), plus threshold-free AUC and EER.
-
-Module docs: [`liveness/README.md`](liveness/README.md)
-</details>
+Training data, thresholds, low-resolution scores and failure cases: [MODEL_CARDS.md](docs/MODEL_CARDS.md) · Train them yourself: [TRAINING.md](docs/TRAINING.md)
 
 <br>
 
----
+## The red-team study
 
-<br>
+Liveness stops photos and screens. It does not stop a **live** person wearing something printed.
+This study attacks the coursework recognizer with full access to its weights, finds where the fake identity sits, and builds a defense with a guarantee.
 
-## Real-time inference
+<p align="center"><img src="docs/assets/redteam_story.svg" width="960" alt="Attack, diagnose, defend, adaptive attack, certify"></p>
 
-<p align="center"><img src="docs/assets/flow_inference.svg" width="900" alt="Inference pipeline: live, replay and too-far cases"></p>
+<p align="center"><img src="docs/assets/redteam_realframe.webp" width="860" alt="Adversarial glasses against no defense, the purifier and the certified defense"></p>
+<p align="center"><sub>A session never used for tuning. Red means the system accepted the attacker as the victim.</sub></p>
 
-<br>
-
-- **Same preprocessing everywhere.** One module ([`liveness/fas_common.py`](liveness/fas_common.py)) builds the crop for dataset preparation, training and the webcam.
-- **Decision rule fixed before the numbers.** The smoothing window, hysteresis and distance gate were chosen from **122 configurations** on recorded sessions (live still and moving, photo and video on a phone) using a pass rule written in advance.
-- **Live check.** After webcam calibration, **20 / 20** live and screen-replay trials were classified correctly.
-
-<br>
-
----
-
-<br>
-
-## Red-teaming the recognizer
-
-Liveness stops photos and replays, but not a **live** attacker wearing a printed accessory.
-I attacked our ArcFace recognizer white-box, located where the fake identity lives, and built a defense with a guarantee.
-
-<br>
-
-<p align="center"><img src="docs/assets/redteam_story.svg" width="900" alt="Attack, diagnose, defend, adaptive attack, certify"></p>
-
-<br>
-
-<p align="center"><img src="docs/assets/redteam_realframe.webp" width="860" alt="Demo: adversarial glasses against no defense, the purifier and the certified defense"></p>
-<p align="center"><sub>A held-out session wearing the real-frame attack. Right: what each system decides and which crop it saw. Red means accepted as the victim.</sub></p>
-
-<br>
-
-<p align="center"><img src="docs/assets/certified_consensus.svg" width="900" alt="Certified multi-mask consensus"></p>
-
-<br>
-
-**Held-out results** (sessions never used for tuning, scored once)
-
-| | No defense | Purifier | Certified {G16, F} |
+| Recordings never used for tuning | No defense | Purifier | Certified |
 | :--- | :---: | :---: | :---: |
-| Genuine acceptance (author / volunteer) | 97.3 / 97.3% | 90.7 / 96.0% | **96.0 / 97.3%** |
-| Real-frame attack, 3 runs | 69–87% | 0% | **0%** |
-| Adaptive 17 mm ring | 44% | 56% | **0%** |
+| Real user accepted (author / volunteer) | 97.3 / 97.3% | 90.7 / 96.0% | **96.0 / 97.3%** |
+| Adversarial glasses, 3 runs | 69–87% | 0% | **0%** |
+| Attacker who knows the purifier | 44% | 56% | **0%** |
 
-<sub>75 frames per session. 95% Wilson intervals are about ±5–8 points.</sub>
+<p align="center"><img src="docs/assets/certified_consensus.svg" width="960" alt="Certified multi-mask consensus"></p>
 
-<br>
+**Do the old attacks work on the new recognizer?** No: 0 of 450 frames on R1, while the same frames still fool the coursework model 44–87% of the time. That is not proof that R1 is robust; an attacker with R1's weights was not tested.
 
 <details>
-<summary><b>More demos</b></summary>
+<summary><b>More demos and plots</b></summary>
 <br>
 
-**Adaptive attacker:** the pattern sits on a 17 mm ring just outside the purifier's band. It beats the purifier, not the certified defense.
+The attacker who knows the purifier moves the pattern to a ring just outside the erased band:
 
 <p align="center"><img src="docs/assets/redteam_adaptive_ring.webp" width="820" alt="Adaptive ring attack demo"></p>
 
-**Genuine user:** the cost of the guarantee on a normal session.
+A real user, to show what the guarantee costs:
 
 <p align="center"><img src="docs/assets/redteam_genuine.webp" width="820" alt="Genuine user demo"></p>
-</details>
 
-<details>
-<summary><b>Key plots</b></summary>
-<br>
-
-| Where the fake identity lives | Attack success vs. pupil clearance |
+| Where the fake identity lives | Attack success and distance to the pupils |
 | :---: | :---: |
 | <img src="docs/assets/band_occlusion.png" width="420"> | <img src="docs/assets/attack_clearance.png" width="420"> |
-| **Adaptive rings vs. each defense** | **Cost of each mask set (genuine acceptance)** |
+| **Adaptive rings against each defense** | **What each mask set costs real users** |
 | <img src="docs/assets/adaptive_rings.png" width="420"> | <img src="docs/assets/certified_cost.png" width="420"> |
 
 </details>
 
-<details>
-<summary><b>Limitations</b></summary>
+Every experiment, with the rule written before each number: [EXPERIMENTS.md](docs/redteam/EXPERIMENTS.md) · Commands: [REPRODUCE.md](docs/redteam/REPRODUCE.md)
+
 <br>
 
-- **Digital attacks only.** Printer colors cut the attack to 5%, so printed glasses were never tested against the defenses.
-- **Small evaluation.** Webcam liveness checks use one subject and one phone. The red-team study uses two attackers and one held-out session each.
-- **Scope of the guarantee.** It covers glasses up to 5.6 mm beyond the band and forehead accessories. Wider rings were blocked only in observation.
+## Run it
 
-</details>
+Python 3.12 or newer. No GPU.
 
-Full write-up: [EXPERIMENTS.md](docs/innovation/EXPERIMENTS.md) · Commands: [REPRODUCE.md](docs/innovation/REPRODUCE.md)
+```bash
+git clone https://github.com/Robertise/Facial-Recognition.git faceguard
+cd faceguard
+pip install -e ".[app]"
+faceguard setup      # downloads the two MediaPipe files and checks their hashes
+faceguard app        # http://127.0.0.1:7860
+```
+
+Or with Docker:
+
+```bash
+docker compose up --build      # http://127.0.0.1:7860
+```
+
+| Command | What it does |
+| :--- | :--- |
+| `faceguard app` | recognise, enrol, inspect every stage, manage people |
+| `faceguard bench my_frames/` | time each stage on your own computer |
+| `faceguard eval recognition` | score the recognizers on LFW from raw photos |
+| `faceguard redteam --help` | the attack, the defenses and the transfer check |
+| `pip install -e ".[dev]"`, then `pytest tests/unit` | the tests; they need no model files |
+
+<br>
+
+## Known limits
+
+- **Liveness is the weakest part.** On our webcam clips it catches phone videos (100%) and distant photos (100%), but only 84% of photos held close, and it accepts a real person who moves a lot only 74% of the time. The clips show one person and one phone. It was never tested against masks.
+- **The default recognizer needs light.** In near darkness strangers start to look alike to it, so the app refuses to recognise or enrol anyone there. The limit was set on photos darkened in software.
+- **Digital attacks only.** Printer colours cut the attack to 5%, so printed glasses were never tested against the defenses.
+- **Small red-team sample.** Two attackers, 75 frames per session: read each rate as ±5 to 8 points.
+- **The guarantee has a shape.** It covers glasses up to 5.6 mm beyond the band and forehead accessories, not anything on the face.
+- **Accuracy per skin tone, age or gender was not measured.** Do not use this to make decisions about people.
 
 <br>
 
 ---
 
-<br>
+<sub>FaceGuard grew out of a team project for COS30082 Applied Machine Learning at Swinburne University of Technology. The liveness work and the red-team study were my part of it. I then rebuilt the whole system alone: pipeline, recognizers, pose, lighting, emotion, app and tests. The one piece of my teammates' code still here is the coursework recognizer and its lighting enhancer (`src/faceguard/redteam/target/legacy*.py`), kept unchanged as the target of the attack.</sub>
 
-## Quickstart
-
-```bash
-pip install -r requirements.txt
-cd frontend && npm install && cd ..
-
-python -m uvicorn backend.main:app --port 8000   # backend
-cd frontend && npm run dev                       # frontend → http://localhost:3000
-```
-
-```bash
-pip install -r requirements-dev.txt && python -m pytest   # tests (mocked, no checkpoints needed)
-```
-
-The live defense demo on the Check-in page is set up in [REPRODUCE.md](docs/innovation/REPRODUCE.md#7-live-defense-demo-check-in-page).
-
-<details>
-<summary><b>Checkpoints</b></summary>
-<br>
-
-Weights are not in git. Place them in `checkpoints/` or point to them with environment variables.
-
-| File | Module | Environment variables |
-| :--- | :--- | :--- |
-| `liveness_best.pth` + `liveness_config.json` | Anti-spoofing (required) | `LIVENESS_CHECKPOINT`, `LIVENESS_CONFIG`, `LIVENESS_THRESHOLD` |
-| `emotion/emotion_best.pt` | Emotion | `EMOTION_CHECKPOINT` |
-| `method3_best.pth` | Face recognition (ArcFace) | `CHECKPOINT_PATH`, `RECOGNITION_THRESHOLD` |
-
-On CPUs with performance and efficiency cores, `TORCH_THREADS=1` lowers latency.
-</details>
-
-<details>
-<summary><b>Repository layout</b></summary>
-<br>
-
-```
-liveness/                anti-spoofing model, crop, smoothing, distance gate, eval tools
-innovation/              red-team study: attacks, purifier, certified defense, demo
-backend/                 FastAPI server: WebSocket check-in / registration, SQLite
-frontend/                Next.js web app
-emotion/                 emotion classifier
-extreme_cond_enhancer/   low-light enhancement before recognition
-tests/                   pytest suites per module
-results/                 evaluation runs (meta.json + summary.json per run)
-docs/                    experiment records, reproduction guide, README assets
-```
-</details>
-
-<br>
-
----
-
-<sub>Team project for COS30082 Applied Machine Learning, Swinburne University of Technology (2026). My parts: the anti-spoofing module, its real-time integration, and the red-team study. The recognizer, emotion and lighting modules were built by teammates.</sub>
+<sub>Code: MIT. The model weights were trained on research datasets and are for research and demonstration only.</sub>
