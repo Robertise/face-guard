@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# One entry point for every GPU-side step of Phases 3 and 4, run on a rented vast.ai instance.
-# The same steps exist as a notebook (scripts/train/vast_training.ipynb), which is easier to follow.
+# One entry point for every GPU-side step, run on a rented vast.ai instance.
+# scripts/train/vast_training.ipynb runs R2 and the emotion model from Jupyter instead.
 #
 #   bash scripts/train/vast.sh setup        install FaceGuard and the training tools
-#   bash scripts/train/vast.sh probe        G3.0  download data, check it, run the P1 sanity gate
-#   bash scripts/train/vast.sh audit        G3.1  find training people who are also in the benchmarks
+#   bash scripts/train/vast.sh probe        download data, check it, run the P1 sanity gate
+#   bash scripts/train/vast.sh audit        find training people who are also in the benchmarks
 #   bash scripts/train/vast.sh prepare      decode the cleaned dataset into one array
-#   bash scripts/train/vast.sh smoke        G3.2a short R1 run: proves the whole chain on this GPU
-#   bash scripts/train/vast.sh r1           G3.2b full R1
-#   bash scripts/train/vast.sh r2           G3.3  full R2 (AdaFace)
-#   bash scripts/train/vast.sh r2-arcface   G3.4  ablation: R2 with ArcFace
-#   bash scripts/train/vast.sh lighting     Phase 4  train the exposure-fixing network on the aligned faces
-#   bash scripts/train/vast.sh emotion      Phase 4  train the emotion model on FER2013 + FER+ labels
-#   bash scripts/train/vast.sh eval         G3.5  export r1/r2 to ONNX and score every model
+#   bash scripts/train/vast.sh smoke        short R1 run: proves the whole chain on this GPU
+#   bash scripts/train/vast.sh r1           full R1
+#   bash scripts/train/vast.sh r2           full R2 (AdaFace)
+#   bash scripts/train/vast.sh r2-arcface   ablation: R2 with ArcFace
+#   bash scripts/train/vast.sh lighting     train the exposure-fixing network on the aligned faces
+#   bash scripts/train/vast.sh emotion      train the emotion model on FER2013 + FER+ labels
+#   bash scripts/train/vast.sh eval         export r1/r2 to ONNX and score every model
 #   bash scripts/train/vast.sh pack         tar the results so you can download them
 #
 # Settings (environment variables, all optional):

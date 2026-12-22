@@ -1,0 +1,274 @@
+{
+  "models": {
+    "r1": {
+      "file_mb": 4.8,
+      "latency_1_thread": {
+        "median_ms": 19.8,
+        "median_ms_4_threads": 9.7,
+        "machine": "i5-13500H laptop, Linux VM"
+      },
+      "benchmarks": {
+        "lfw": {
+          "pairs": 6000,
+          "accuracy": 0.9916666666666666,
+          "accuracy_std": 0.0051099032389186295,
+          "threshold": 0.30349999999999994,
+          "auc": 0.9983842222222222,
+          "eer": 0.010166666666666668,
+          "tar_at_far": {
+            "0.01": 0.99,
+            "0.001": 0.9716666666666667
+          }
+        },
+        "cfp_fp": {
+          "pairs": 7000,
+          "accuracy": 0.9362857142857142,
+          "accuracy_std": 0.017369924746937892,
+          "threshold": 0.20380000000000006,
+          "auc": 0.9788799183673469,
+          "eer": 0.06957142857142856,
+          "tar_at_far": {
+            "0.01": 0.8517142857142858,
+            "0.001": 0.7777142857142857
+          }
+        },
+        "agedb_30": {
+          "pairs": 6000,
+          "accuracy": 0.925,
+          "accuracy_std": 0.016261747890200625,
+          "threshold": 0.20699999999999993,
+          "auc": 0.9743671111111111,
+          "eer": 0.07483333333333334,
+          "tar_at_far": {
+            "0.01": 0.768,
+            "0.001": 0.5713333333333334
+          }
+        }
+      },
+      "lfw_end_to_end": {
+        "pairs": 6000,
+        "detection_rate": 0.9987909015340437,
+        "pairs_with_both_faces": 0.9975,
+        "accuracy": 0.9831666666666667,
+        "accuracy_std": 0.005983774357005396,
+        "threshold": 0.30970000000000003,
+        "tar_at_far_all_pairs": {
+          "0.001": 0.9752934905227665,
+          "0.0001": 0.9470002190073594
+        },
+        "threshold_at_far": {
+          "0.001": 0.4064000000000001,
+          "0.0001": 0.4847999999999999
+        },
+        "single_view": {
+          "accuracy": 0.982,
+          "accuracy_std": 0.005666666666666655,
+          "threshold": 0.31930000000000003,
+          "tar_at_far_all_pairs": {
+            "0.001": 0.9736406047908893,
+            "0.0001": 0.9398349593596721
+          },
+          "threshold_at_far": {
+            "0.001": 0.403,
+            "0.0001": 0.4806999999999999
+          }
+        }
+      },
+      "lowres_accuracy": {
+        "112": 0.9816666666666667,
+        "56": 0.9783333333333333,
+        "40": 0.9800000000000001,
+        "28": 0.9533333333333334
+      }
+    },
+    "r2": {
+      "file_mb": 174.4,
+      "latency_1_thread": {
+        "median_ms": 338.0,
+        "median_ms_4_threads": 106.0,
+        "machine": "i5-13500H laptop, Linux VM"
+      },
+      "benchmarks": {
+        "lfw": {
+          "pairs": 6000,
+          "accuracy": 0.9928333333333335,
+          "accuracy_std": 0.0037305048809332343,
+          "threshold": 0.2327,
+          "auc": 0.9987874444444444,
+          "eer": 0.0085,
+          "tar_at_far": {
+            "0.01": 0.9916666666666667,
+            "0.001": 0.985
+          }
+        },
+        "cfp_fp": {
+          "pairs": 7000,
+          "accuracy": 0.9642857142857142,
+          "accuracy_std": 0.009191833109797367,
+          "threshold": 0.17279999999999993,
+          "auc": 0.990542693877551,
+          "eer": 0.037000000000000005,
+          "tar_at_far": {
+            "0.01": 0.9308571428571428,
+            "0.001": 0.8382857142857143
+          }
+        },
+        "agedb_30": {
+          "pairs": 6000,
+          "accuracy": 0.9358333333333333,
+          "accuracy_std": 0.01590335394395367,
+          "threshold": 0.17229999999999995,
+          "auc": 0.9795148888888889,
+          "eer": 0.0665,
+          "tar_at_far": {
+            "0.01": 0.813,
+            "0.001": 0.6813333333333333
+          }
+        }
+      },
+      "lfw_end_to_end": {
+        "pairs": 6000,
+        "detection_rate": 0.9987909015340437,
+        "pairs_with_both_faces": 0.9975,
+        "accuracy": 0.983,
+        "accuracy_std": 0.00590668171555643,
+        "threshold": 0.22359999999999997,
+        "tar_at_far_all_pairs": {
+          "0.001": 0.9810414006553692,
+          "0.0001": 0.9644175024070148
+        },
+        "threshold_at_far": {
+          "0.001": 0.2865,
+          "0.0001": 0.3579000000000001
+        },
+        "single_view": {
+          "accuracy": 0.983,
+          "accuracy_std": 0.00590668171555643,
+          "threshold": 0.22359999999999997,
+          "tar_at_far_all_pairs": {
+            "0.001": 0.9810414006553692,
+            "0.0001": 0.9644175024070148
+          },
+          "threshold_at_far": {
+            "0.001": 0.2865,
+            "0.0001": 0.3579000000000001
+          }
+        }
+      },
+      "lowres_accuracy": {
+        "112": 0.9858333333333335,
+        "56": 0.9841666666666666,
+        "40": 0.9816666666666667,
+        "28": 0.9683333333333332
+      }
+    },
+    "p1": {
+      "file_mb": 174.4,
+      "latency_1_thread": {
+        "median_ms": 314.0,
+        "median_ms_4_threads": 90.0,
+        "machine": "cloud container, 4 cores"
+      },
+      "benchmarks": {
+        "lfw": {
+          "pairs": 6000,
+          "accuracy": 0.9979999999999999,
+          "accuracy_std": 0.0019436506316150956,
+          "threshold": 0.2497000000000001,
+          "auc": 0.9995036666666667,
+          "eer": 0.0026666666666666666,
+          "tar_at_far": {
+            "0.01": 0.998,
+            "0.001": 0.9973333333333333
+          }
+        },
+        "cfp_fp": {
+          "pairs": 7000,
+          "accuracy": 0.9924285714285714,
+          "accuracy_std": 0.002638026473231339,
+          "threshold": 0.20120000000000005,
+          "auc": 0.995938775510204,
+          "eer": 0.011285714285714286,
+          "tar_at_far": {
+            "0.01": 0.9885714285714285,
+            "0.001": 0.9868571428571429
+          }
+        },
+        "agedb_30": {
+          "pairs": 6000,
+          "accuracy": 0.9811666666666667,
+          "accuracy_std": 0.005918426968188204,
+          "threshold": 0.20439999999999997,
+          "auc": 0.9913016666666666,
+          "eer": 0.023333333333333334,
+          "tar_at_far": {
+            "0.01": 0.9696666666666667,
+            "0.001": 0.9603333333333334
+          }
+        }
+      },
+      "lfw_end_to_end": {
+        "accuracy": 0.9897,
+        "tar_at_far_all_pairs": {
+          "0.001": 0.9869
+        },
+        "single_view": {
+          "photos": 4000,
+          "tar_at_far_all_pairs": {
+            "0.001": 0.9919827586206896,
+            "0.0001": 0.9916379310344827
+          },
+          "threshold_at_far": {
+            "0.001": 0.20920000000000005,
+            "0.0001": 0.2851999999999999
+          }
+        }
+      }
+    },
+    "old": {
+      "lfw_end_to_end": {
+        "pairs": 6000,
+        "detection_rate": 0.9987909015340437,
+        "pairs_with_both_faces": 0.9975,
+        "accuracy": 0.9263333333333332,
+        "accuracy_std": 0.010376254944182237,
+        "threshold": 0.2371000000000001,
+        "tar_at_far_all_pairs": {
+          "0.001": 0.49678720335866383,
+          "0.0001": 0.2488956657203896
+        },
+        "threshold_at_far": {
+          "0.001": 0.5199,
+          "0.0001": 0.6151
+        },
+        "single_view": {
+          "accuracy": 0.9263333333333332,
+          "accuracy_std": 0.010376254944182237,
+          "threshold": 0.2371000000000001,
+          "tar_at_far_all_pairs": {
+            "0.001": 0.49678720335866383,
+            "0.0001": 0.2488956657203896
+          },
+          "threshold_at_far": {
+            "0.001": 0.5199,
+            "0.0001": 0.6151
+          }
+        }
+      },
+      "lowres_accuracy": {
+        "112": 0.9191666666666667,
+        "56": 0.9141666666666668,
+        "40": 0.8808333333333334,
+        "28": 0.8408333333333333
+      }
+    }
+  },
+  "flip": true,
+  "sources": {
+    "benchmarks": "pre-aligned lfw/cfp_fp/agedb_30 files, scored on the training machine; r1 and r2 were chosen by the best epoch on these same files, so they are slightly optimistic",
+    "lfw_end_to_end": "original LFW photos through our own detection and alignment",
+    "single_view": "as the app does it: one view of the face, no mirrored copy; the app thresholds come from here",
+    "p1 single_view": "4,000 random photos instead of 13,233",
+    "old": "the coursework recogniser with the same crops"
+  }
+}

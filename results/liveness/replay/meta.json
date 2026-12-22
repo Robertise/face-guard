@@ -1,0 +1,18 @@
+{
+  "created": "2026-12-20T17:20:28+07:00",
+  "data_dir": "data\\liveness_capture",
+  "frames": 1734,
+  "jpeg_quality": 95,
+  "max_frames_per_clip": null,
+  "threshold": 0.1678,
+  "warmup_s": 1.0,
+  "window_s": 1.0,
+  "liveness_onnx_sha256": "a92ea69e661c0a22e69aa75351b4fe63b8ea63efd1e1033da938d8df51a1f0d5",
+  "versions": {
+    "faceguard": "0.1.0",
+    "mediapipe": "1.5.0",
+    "onnxruntime": "1.30.0",
+    "numpy": "2.5.4"
+  },
+  "seconds": 40.2
+}

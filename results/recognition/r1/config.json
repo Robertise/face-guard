@@ -1,0 +1,36 @@
+{
+  "data_dir": "/workspace/fg_data/train_arrays",
+  "out_dir": "/workspace/fg_data/checkpoints/r1",
+  "bench_dir": "/workspace/fg_data/benchmarks",
+  "backbone": "mobilefacenet",
+  "head": "arcface",
+  "epochs": 40,
+  "batch_size": 512,
+  "lr": 0.1,
+  "momentum": 0.9,
+  "weight_decay": 4e-05,
+  "warmup_epochs": 1,
+  "scale": 64.0,
+  "margin": 0.5,
+  "h": 0.333,
+  "seed": 0,
+  "amp": "auto",
+  "log_every": 100,
+  "max_steps": null,
+  "resume": true,
+  "augment": {
+    "flip_p": 0.5,
+    "max_shift": 0.04,
+    "zoom": 0.08,
+    "max_rotation_deg": 4.0,
+    "brightness": 0.2,
+    "contrast": 0.25,
+    "lowres_p": 0.15,
+    "lowres_range": [
+      28,
+      90
+    ],
+    "blur_p": 0.1,
+    "gray_p": 0.05
+  }
+}
