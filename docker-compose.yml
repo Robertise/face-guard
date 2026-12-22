@@ -1,0 +1,13 @@
+services:
+  app:
+    build: .
+    image: faceguard
+    ports:
+      # Bound to this computer only. Browsers allow the webcam on http://localhost, not on other
+      # plain-http addresses.
+      - "127.0.0.1:7860:7860"
+    volumes:
+      - people:/app/data # enrolled people survive a rebuild
+
+volumes:
+  people:
